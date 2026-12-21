@@ -25,8 +25,8 @@ jobs:
           mkdir -p dist
           for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 windows/amd64; do
             os="${target%/*}"; arch="${target#*/}"
-            name="wolve_${VERSION}_${os}_${arch}"
-            bin="wolve"; [ "$os" = windows ] && bin="wolve.exe"
+            name="wolveflow_${VERSION}_${os}_${arch}"
+            bin="wolveflow"; [ "$os" = windows ] && bin="wolveflow.exe"
             mkdir -p "build/$name"
             GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "build/$name/$bin" .
             cp LICENSE README.md "build/$name/"

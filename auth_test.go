@@ -140,7 +140,7 @@ type session struct {
 func newSession(t *testing.T) *session {
 	api, srv := newFakeAPI(t)
 	s := &session{t: t, api: api, srv: srv, oauth: withOAuth(api, srv), env: map[string]string{}}
-	s.file = filepath.Join(t.TempDir(), "wolve", "credentials.json")
+	s.file = filepath.Join(t.TempDir(), "wolveflow", "credentials.json")
 	s.browser = s.approve
 	return s
 }
@@ -318,7 +318,7 @@ func TestLoginFailures(t *testing.T) {
 		{
 			name:     "registration is not offered",
 			setup:    func(s *session) { s.oauth.noRegister = true },
-			wantCode: 1, wantErr: "set WOLVE_OAUTH_CLIENT_ID",
+			wantCode: 1, wantErr: "set WOLVEFLOW_OAUTH_CLIENT_ID",
 		},
 		{
 			name:    "a server with no sign-in",
@@ -416,7 +416,7 @@ func TestSignInThatCannotBeRefreshed(t *testing.T) {
 
 		code, _, errOut = s.run("ls")
 		assert.Equal(t, 1, code)
-		assert.Contains(t, errOut, "your sign-in has expired (invalid_grant: nope): run `wolve login`")
+		assert.Contains(t, errOut, "your sign-in has expired (invalid_grant: nope): run `wolveflow login`")
 	})
 
 	t.Run("the server rejects a saved token", func(t *testing.T) {
@@ -427,7 +427,7 @@ func TestSignInThatCannotBeRefreshed(t *testing.T) {
 
 		code, _, errOut = s.run("ls")
 		assert.Equal(t, 1, code)
-		assert.Contains(t, errOut, "your sign-in was not accepted: run `wolve login` again")
+		assert.Contains(t, errOut, "your sign-in was not accepted: run `wolveflow login` again")
 	})
 }
 
@@ -452,7 +452,7 @@ func TestSignInsAreKeptPerServer(t *testing.T) {
 	s.env[envURL] = otherSrv.URL
 	code, _, errOut = s.run("ls")
 	assert.Equal(t, 1, code, "the token for one server is never sent to another")
-	assert.Contains(t, errOut, "run `wolve login`")
+	assert.Contains(t, errOut, "run `wolveflow login`")
 	for _, r := range other.requests {
 		assert.Empty(t, r.Body)
 	}
@@ -475,7 +475,7 @@ func TestLogout(t *testing.T) {
 	s.api.wantAuth = "Bearer access-1"
 	code, _, errOut = s.run("ls")
 	assert.Equal(t, 1, code)
-	assert.Contains(t, errOut, "run `wolve login`")
+	assert.Contains(t, errOut, "run `wolveflow login`")
 }
 
 func TestWhoami(t *testing.T) {
@@ -483,12 +483,12 @@ func TestWhoami(t *testing.T) {
 		s := newSession(t)
 		code, _, errOut := s.run("whoami")
 		assert.Equal(t, 1, code)
-		assert.Contains(t, errOut, "run `wolve login`")
+		assert.Contains(t, errOut, "run `wolveflow login`")
 	})
 
 	t.Run("local runtime", func(t *testing.T) {
 		_, srv := newFakeAPI(t)
-		code, out, _ := wolve(t, srv, nil, "whoami")
+		code, out, _ := wolveflow(t, srv, nil, "whoami")
 		assert.Equal(t, 0, code)
 		assert.Contains(t, out, "has no accounts")
 	})
@@ -502,5 +502,33 @@ func TestCorruptCredentialsFile(t *testing.T) {
 	code, _, errOut := s.run("ls")
 	assert.Equal(t, 1, code)
 	assert.Contains(t, errOut, "is not valid JSON")
-	assert.Contains(t, errOut, "run `wolve login` again")
+	assert.Contains(t, errOut, "run `wolveflow login` again")
+}
+
+func TestDefaultCredStoreKeepsLegacySignIn(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("AppData", filepath.Join(home, "AppData"))
+	dir, err := os.UserConfigDir()
+	require.NoError(t, err)
+	noEnv := func(string) string { return "" }
+
+	store, err := defaultCredStore(noEnv)
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(dir, "wolveflow", "credentials.json"), store.path, "new installs use the wolveflow folder")
+
+	legacy := filepath.Join(dir, "wolve", "credentials.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(legacy), 0o700))
+	require.NoError(t, os.WriteFile(legacy, []byte(`{}`), 0o600))
+	store, err = defaultCredStore(noEnv)
+	require.NoError(t, err)
+	assert.Equal(t, legacy, store.path, "a sign-in saved by wolve keeps working")
+
+	current := filepath.Join(dir, "wolveflow", "credentials.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(current), 0o700))
+	require.NoError(t, os.WriteFile(current, []byte(`{}`), 0o600))
+	store, err = defaultCredStore(noEnv)
+	require.NoError(t, err)
+	assert.Equal(t, current, store.path, "the wolveflow folder wins once it exists")
 }

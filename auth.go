@@ -27,8 +27,8 @@ import (
 // token is accepted by /v1 exactly like theirs.
 
 const (
-	envCredentialsFile = "WOLVE_CREDENTIALS_FILE"
-	envOAuthClientID   = "WOLVE_OAUTH_CLIENT_ID"
+	envCredentialsFile = "WOLVEFLOW_CREDENTIALS_FILE"
+	envOAuthClientID   = "WOLVEFLOW_OAUTH_CLIENT_ID"
 
 	// Scopes the gateway needs to resolve the caller's organization, plus
 	// offline_access so the sign-in can be refreshed without the browser.
@@ -72,7 +72,17 @@ func defaultCredStore(getenv func(string) string) (*credStore, error) {
 	if err != nil {
 		return nil, fmt.Errorf("find a config directory for the sign-in: %w", err)
 	}
-	return &credStore{path: filepath.Join(dir, "wolve", "credentials.json")}, nil
+	path := filepath.Join(dir, "wolveflow", "credentials.json")
+	// Keep using a sign-in saved before the client was renamed from wolve.
+	if legacy := filepath.Join(dir, "wolve", "credentials.json"); !fileExists(path) && fileExists(legacy) {
+		path = legacy
+	}
+	return &credStore{path: path}, nil
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 func (s *credStore) read() (credentialFile, error) {
@@ -85,7 +95,7 @@ func (s *credStore) read() (credentialFile, error) {
 		return f, fmt.Errorf("read %s: %w", s.path, err)
 	}
 	if err := json.Unmarshal(raw, &f); err != nil {
-		return f, fmt.Errorf("%s is not valid JSON (delete it and run `wolve login` again): %w", s.path, err)
+		return f, fmt.Errorf("%s is not valid JSON (delete it and run `wolveflow login` again): %w", s.path, err)
 	}
 	return f, nil
 }
@@ -266,7 +276,7 @@ func (c *client) exchange(ctx context.Context, tokenEndpoint, clientID string, f
 	return cred, nil
 }
 
-// storedToken returns the access token saved by `wolve login` for this
+// storedToken returns the access token saved by `wolveflow login` for this
 // server, refreshing it first when it has expired. It returns "" when there
 // is no sign-in.
 func (a *app) storedToken(ctx context.Context) (string, error) {
@@ -282,7 +292,7 @@ func (a *app) storedToken(ctx context.Context) (string, error) {
 		return cred.AccessToken, nil
 	}
 	if cred.RefreshToken == "" {
-		return "", errors.New("your sign-in has expired: run `wolve login`")
+		return "", errors.New("your sign-in has expired: run `wolveflow login`")
 	}
 	fresh, err := a.client.exchange(ctx, cred.TokenEndpoint, cred.ClientID, url.Values{
 		"grant_type":    {"refresh_token"},
@@ -291,7 +301,7 @@ func (a *app) storedToken(ctx context.Context) (string, error) {
 	if err != nil {
 		var oerr *oauthError
 		if errors.As(err, &oerr) {
-			return "", fmt.Errorf("your sign-in has expired (%s): run `wolve login`", oerr.Text)
+			return "", fmt.Errorf("your sign-in has expired (%s): run `wolveflow login`", oerr.Text)
 		}
 		return "", err
 	}
@@ -434,7 +444,7 @@ func (a *app) login(ctx context.Context, args []string) error {
 			// The saved registration is gone on the server; drop it so the
 			// next attempt registers again.
 			_ = a.store.update(func(f *credentialFile) { delete(f.Clients, a.client.baseURL) })
-			return fmt.Errorf("the sign-in server no longer recognizes this CLI (%s): run `wolve login` again", oerr.Text)
+			return fmt.Errorf("the sign-in server no longer recognizes this CLI (%s): run `wolveflow login` again", oerr.Text)
 		}
 		return fmt.Errorf("finish sign-in: %w", err)
 	}
@@ -465,7 +475,7 @@ func callbackHandler(state string, results chan<- callbackResult) http.Handler {
 		switch {
 		case q.Get("state") != state:
 			// Not the redirect this login started: ignore it and keep waiting.
-			http.Error(w, "This sign-in link does not match the one wolve started. Run `wolve login` again.", http.StatusBadRequest)
+			http.Error(w, "This sign-in link does not match the one wolveflow started. Run `wolveflow login` again.", http.StatusBadRequest)
 			return
 		case q.Get("error") != "":
 			result.err = fmt.Errorf("sign-in was not completed: %s", firstNonEmpty(q.Get("error_description"), q.Get("error")))

@@ -150,8 +150,8 @@ func (f *fakeAPI) find(method, path string) []recorded {
 	return out
 }
 
-// wolve runs the CLI against srv and returns its exit code and output.
-func wolve(t *testing.T, srv *httptest.Server, env map[string]string, args ...string) (int, string, string) {
+// wolveflow runs the CLI against srv and returns its exit code and output.
+func wolveflow(t *testing.T, srv *httptest.Server, env map[string]string, args ...string) (int, string, string) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	// Never touch the developer's real sign-in: default to an empty file.
@@ -213,7 +213,7 @@ func TestAdd(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			api, srv := newFakeAPI(t)
-			code, out, errOut := wolve(t, srv, nil, tt.args...)
+			code, out, errOut := wolveflow(t, srv, nil, tt.args...)
 			assert.Equal(t, tt.wantCode, code)
 			assert.Equal(t, tt.wantOut, out)
 			if tt.wantErr != "" {
@@ -238,7 +238,7 @@ func TestAddUpdatesAnExistingCapability(t *testing.T) {
 	api, srv := newFakeAPI(t)
 	api.processors["create_refund"] = true
 
-	code, out, _ := wolve(t, srv, nil, "add", "https://acme.dev/refunds-v2", "--name", "create_refund")
+	code, out, _ := wolveflow(t, srv, nil, "add", "https://acme.dev/refunds-v2", "--name", "create_refund")
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "✓ capability 'create_refund' updated -> https://acme.dev/refunds-v2\n", out)
@@ -310,7 +310,7 @@ func TestBuildChain(t *testing.T) {
 func TestChainSavesTheService(t *testing.T) {
 	api, srv := newFakeAPI(t)
 
-	code, out, _ := wolve(t, srv, nil, "chain", "refund", "verify_user", "create_refund", "--map", "create_refund.order=entry.order")
+	code, out, _ := wolveflow(t, srv, nil, "chain", "refund", "verify_user", "create_refund", "--map", "create_refund.order=entry.order")
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "✓ service 'refund' saved (verify_user -> create_refund)\n", out)
@@ -338,7 +338,7 @@ func TestChainUsageErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			api, srv := newFakeAPI(t)
-			code, _, errOut := wolve(t, srv, nil, tt.args...)
+			code, _, errOut := wolveflow(t, srv, nil, tt.args...)
 			assert.Equal(t, 2, code)
 			assert.Contains(t, errOut, tt.wantErr)
 			assert.Empty(t, api.find(http.MethodPost, "/v1/configs/workflow"))
@@ -394,7 +394,7 @@ func TestRunWaitsAndPrintsTheTrace(t *testing.T) {
 	api, srv := newFakeAPI(t)
 	api.pollsUntilDone = 2
 
-	code, out, errOut := wolve(t, srv, nil, "run", "refund", "order=A-1042", "--timeout", "10s")
+	code, out, errOut := wolveflow(t, srv, nil, "run", "refund", "order=A-1042", "--timeout", "10s")
 
 	assert.Equal(t, 0, code, errOut)
 	assert.Equal(t, strings.Join([]string{
@@ -450,7 +450,7 @@ func TestRunOutcomes(t *testing.T) {
 			args:     []string{"run", "refund", "--timeout", "1ms"},
 			setup:    func(f *fakeAPI) { f.pollsUntilDone = 1 << 30 },
 			wantCode: 1,
-			wantErr:  "still in progress after 1ms: check it later with `wolve trace run-1`",
+			wantErr:  "still in progress after 1ms: check it later with `wolveflow trace run-1`",
 		},
 		{
 			name:    "no-wait returns the run id without polling",
@@ -461,7 +461,7 @@ func TestRunOutcomes(t *testing.T) {
 			name:     "unknown service",
 			args:     []string{"run", "nope"},
 			wantCode: 1,
-			wantErr:  "service \"nope\" not found: list services with `wolve ls`",
+			wantErr:  "service \"nope\" not found: list services with `wolveflow ls`",
 		},
 		{name: "missing service name", args: []string{"run"}, wantCode: 2, wantErr: "expected a service name"},
 		{name: "bad input pair", args: []string{"run", "refund", "order"}, wantCode: 2, wantErr: "must look like key=value"},
@@ -472,7 +472,7 @@ func TestRunOutcomes(t *testing.T) {
 			if tt.setup != nil {
 				tt.setup(api)
 			}
-			code, out, errOut := wolve(t, srv, nil, tt.args...)
+			code, out, errOut := wolveflow(t, srv, nil, tt.args...)
 			assert.Equal(t, tt.wantCode, code)
 			for _, want := range tt.wantOut {
 				assert.Contains(t, out, want)
@@ -490,16 +490,16 @@ func TestRunOutcomes(t *testing.T) {
 func TestTrace(t *testing.T) {
 	_, srv := newFakeAPI(t)
 
-	code, out, _ := wolve(t, srv, nil, "trace", "run-1")
+	code, out, _ := wolveflow(t, srv, nil, "trace", "run-1")
 	assert.Equal(t, 0, code)
 	assert.Contains(t, out, "✓ run run-1 COMPLETED")
 	assert.Contains(t, out, `create_refund  COMPLETED  -> {"refund_id":"rf_2031"}`)
 
-	code, _, errOut := wolve(t, srv, nil, "trace", "no-such-run")
+	code, _, errOut := wolveflow(t, srv, nil, "trace", "no-such-run")
 	assert.Equal(t, 1, code)
 	assert.Contains(t, errOut, "not found")
 
-	code, _, errOut = wolve(t, srv, nil, "trace")
+	code, _, errOut = wolveflow(t, srv, nil, "trace")
 	assert.Equal(t, 2, code)
 	assert.Contains(t, errOut, "expected one run id")
 }
@@ -509,7 +509,7 @@ func TestTraceOfARunInProgress(t *testing.T) {
 	api.pollsUntilDone = 1 << 30
 	api.stepStates = map[string]stepState{"1": {StepID: 1, Status: "EVENT_IN_PROGRESS"}}
 
-	code, out, _ := wolve(t, srv, nil, "trace", "run-1")
+	code, out, _ := wolveflow(t, srv, nil, "trace", "run-1")
 
 	assert.Equal(t, 0, code)
 	assert.Contains(t, out, "… run run-1 IN_PROGRESS")
@@ -520,7 +520,7 @@ func TestTraceOfARunInProgress(t *testing.T) {
 func TestLs(t *testing.T) {
 	_, srv := newFakeAPI(t)
 
-	code, out, _ := wolve(t, srv, nil, "ls")
+	code, out, _ := wolveflow(t, srv, nil, "ls")
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, strings.Join([]string{
@@ -547,7 +547,7 @@ func TestApply(t *testing.T) {
 
 	t.Run("saves processors and services as written", func(t *testing.T) {
 		api, srv := newFakeAPI(t)
-		code, out, _ := wolve(t, srv, nil, "apply", proc, svc)
+		code, out, _ := wolveflow(t, srv, nil, "apply", proc, svc)
 		assert.Equal(t, 0, code)
 		assert.Contains(t, out, "✓ capability 'shout' saved")
 		assert.Contains(t, out, "✓ service 'quickstart' saved")
@@ -560,7 +560,7 @@ func TestApply(t *testing.T) {
 	t.Run("updates a processor that already exists", func(t *testing.T) {
 		api, srv := newFakeAPI(t)
 		api.processors["shout"] = true
-		code, _, _ := wolve(t, srv, nil, "apply", proc)
+		code, _, _ := wolveflow(t, srv, nil, "apply", proc)
 		assert.Equal(t, 0, code)
 		assert.Len(t, api.find(http.MethodPut, "/v1/processors/shout"), 1)
 	})
@@ -579,7 +579,7 @@ func TestApply(t *testing.T) {
 	for _, tt := range errorCases {
 		t.Run(tt.name, func(t *testing.T) {
 			_, srv := newFakeAPI(t)
-			code, _, errOut := wolve(t, srv, nil, tt.args...)
+			code, _, errOut := wolveflow(t, srv, nil, tt.args...)
 			assert.Equal(t, tt.wantCode, code)
 			assert.Contains(t, errOut, tt.wantErr)
 		})
@@ -590,33 +590,33 @@ func TestConnectionSettings(t *testing.T) {
 	t.Run("the API key is sent as a bearer token", func(t *testing.T) {
 		api, srv := newFakeAPI(t)
 		api.wantAuth = "Bearer key-123"
-		code, _, errOut := wolve(t, srv, map[string]string{envAPIKey: "key-123"}, "ls")
+		code, _, errOut := wolveflow(t, srv, map[string]string{envAPIKey: "key-123"}, "ls")
 		assert.Equal(t, 0, code, errOut)
 	})
 
 	t.Run("a missing key explains how to set one", func(t *testing.T) {
 		api, srv := newFakeAPI(t)
 		api.wantAuth = "Bearer key-123"
-		code, _, errOut := wolve(t, srv, nil, "ls")
+		code, _, errOut := wolveflow(t, srv, nil, "ls")
 		assert.Equal(t, 1, code)
-		assert.Contains(t, errOut, "run `wolve login`, or set WOLVE_API_KEY to an organization API key")
+		assert.Contains(t, errOut, "run `wolveflow login`, or set WOLVEFLOW_API_KEY to an organization API key")
 	})
 
 	t.Run("a rejected key says to check it", func(t *testing.T) {
 		api, srv := newFakeAPI(t)
 		api.wantAuth = "Bearer key-123"
-		code, _, errOut := wolve(t, srv, map[string]string{envAPIKey: "wrong"}, "ls")
+		code, _, errOut := wolveflow(t, srv, map[string]string{envAPIKey: "wrong"}, "ls")
 		assert.Equal(t, 1, code)
-		assert.Contains(t, errOut, "check that WOLVE_API_KEY is a valid organization API key")
+		assert.Contains(t, errOut, "check that WOLVEFLOW_API_KEY is a valid organization API key")
 	})
 
 	t.Run("an unreachable server names the URL and the fix", func(t *testing.T) {
 		_, srv := newFakeAPI(t)
 		srv.Close()
-		code, _, errOut := wolve(t, srv, nil, "ls")
+		code, _, errOut := wolveflow(t, srv, nil, "ls")
 		assert.Equal(t, 1, code)
 		assert.Contains(t, errOut, "cannot reach Wolveflake at "+srv.URL)
-		assert.Contains(t, errOut, "WOLVE_URL")
+		assert.Contains(t, errOut, "WOLVEFLOW_URL")
 	})
 
 	t.Run("the --url flag overrides the environment", func(t *testing.T) {
@@ -646,13 +646,13 @@ func TestHelpAndUnknownCommands(t *testing.T) {
 		{name: "no arguments prints usage", args: nil, wantStdout: "Usage:"},
 		{name: "help", args: []string{"help"}, wantStdout: "Usage:"},
 		{name: "-h", args: []string{"-h"}, wantStdout: "Usage:"},
-		{name: "version", args: []string{"version"}, wantStdout: "wolve dev"},
+		{name: "version", args: []string{"version"}, wantStdout: "wolveflow dev"},
 		{name: "unknown command", args: []string{"deploy"}, wantCode: 2, wantStderr: `unknown command "deploy"`},
 		{name: "unknown global flag", args: []string{"--nope", "ls"}, wantCode: 2, wantStderr: "flag provided but not defined"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			code, out, errOut := wolve(t, srv, nil, tt.args...)
+			code, out, errOut := wolveflow(t, srv, nil, tt.args...)
 			assert.Equal(t, tt.wantCode, code)
 			if tt.wantStdout != "" {
 				assert.Contains(t, out, tt.wantStdout)
@@ -683,4 +683,27 @@ func TestNameFromURL(t *testing.T) {
 			assert.Equal(t, tt.want, nameFromURL(u))
 		})
 	}
+}
+
+func TestWithLegacyEnv(t *testing.T) {
+	env := map[string]string{
+		"WOLVE_URL":         "http://legacy:8080",
+		"WOLVE_API_KEY":     "legacy-key",
+		"WOLVEFLOW_API_KEY": "new-key",
+		"OTHER":             "x",
+	}
+	getenv := withLegacyEnv(func(k string) string { return env[k] })
+
+	assert.Equal(t, "http://legacy:8080", getenv("WOLVEFLOW_URL"), "falls back to the WOLVE_ name")
+	assert.Equal(t, "new-key", getenv("WOLVEFLOW_API_KEY"), "the WOLVEFLOW_ name wins")
+	assert.Equal(t, "x", getenv("OTHER"))
+	assert.Empty(t, getenv("WOLVEFLOW_CREDENTIALS_FILE"))
+}
+
+func TestServeIsNotInThisBuild(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := run(context.Background(), []string{"serve"}, func(string) string { return "" }, &stdout, &stderr)
+	assert.Equal(t, 2, code)
+	assert.Empty(t, stdout.String())
+	assert.Contains(t, stderr.String(), "the local runtime is not part of this build yet")
 }

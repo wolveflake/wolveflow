@@ -1,4 +1,4 @@
-// Command wolve is a small command-line client for trying Wolveflake: register
+// Command wolveflow is a small command-line client for trying Wolveflake: register
 // an HTTP endpoint as a capability, chain capabilities into a service, run it
 // and read each step's output.
 //
@@ -25,43 +25,43 @@ import (
 	"time"
 )
 
-const usageText = `wolve: try Wolveflake from the terminal
+const usageText = `wolveflow: try Wolveflake from the terminal
 
 Usage:
-  wolve add <url> [--name NAME] [--retries N] [--doc TEXT]
+  wolveflow add <url> [--name NAME] [--retries N] [--doc TEXT]
         Register an HTTP endpoint as a capability.
-  wolve chain <service> <capability>... [--map STEP.FIELD=SOURCE.PATH]
+  wolveflow chain <service> <capability>... [--map STEP.FIELD=SOURCE.PATH]
         Save a service that runs the capabilities in order.
-  wolve run <service> [key=value ...] [--input JSON] [--no-wait] [--timeout 60s]
+  wolveflow run <service> [key=value ...] [--input JSON] [--no-wait] [--timeout 60s]
         Run a service and print each step's output.
-  wolve trace <run-id>
+  wolveflow trace <run-id>
         Print each step's status and output for a run.
-  wolve ls
+  wolveflow ls
         List services and capabilities.
-  wolve apply <file.json>...
+  wolveflow apply <file.json>...
         Save processor or service definitions written as JSON.
-  wolve login [--no-browser]
+  wolveflow login [--no-browser]
         Sign in in your browser. Not needed for a local runtime.
-  wolve whoami
+  wolveflow whoami
         Show which user and organization your commands run as.
-  wolve logout
+  wolveflow logout
         Remove the saved sign-in from this machine.
-  wolve version
+  wolveflow version
         Print the version.
 
 Connection:
-  wolve talks to https://wolveflake.io. Run "wolve login" once to sign in.
-  --url URL    WOLVE_URL    use another server, e.g. a local runtime at
+  wolveflow talks to https://wolveflake.io. Run "wolveflow login" once to sign in.
+  --url URL    WOLVEFLOW_URL    use another server, e.g. a local runtime at
                             http://127.0.0.1:8080 (no sign-in needed);
                             the flag goes before the command
-               WOLVE_API_KEY    organization API key, for scripts and CI;
+               WOLVEFLOW_API_KEY    organization API key, for scripts and CI;
                                 takes precedence over a saved sign-in
 
 Example:
-  wolve add https://acme.dev/verify --name verify_user
-  wolve add https://acme.dev/refunds --name create_refund
-  wolve chain refund verify_user create_refund --map create_refund.order=entry.order
-  wolve run refund order=A-1042
+  wolveflow add https://acme.dev/verify --name verify_user
+  wolveflow add https://acme.dev/refunds --name create_refund
+  wolveflow chain refund verify_user create_refund --map create_refund.order=entry.order
+  wolveflow run refund order=A-1042
 
 A capability is a registered HTTP endpoint (a "processor" in the API and UI).
 Each step's endpoint receives {"inputs": {<step>: <output>}, "input": {<mapped fields>}}
@@ -88,12 +88,26 @@ func main() {
 
 // run is the testable entrypoint. It returns the process exit code.
 func run(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {
-	return runWith(ctx, args, getenv, stdout, stderr, openBrowser)
+	return runWith(ctx, args, withLegacyEnv(getenv), stdout, stderr, openBrowser)
+}
+
+// withLegacyEnv lets each WOLVEFLOW_* variable fall back to its WOLVE_* name,
+// which this client used before it was renamed from wolve.
+func withLegacyEnv(getenv func(string) string) func(string) string {
+	return func(key string) string {
+		if v := getenv(key); v != "" {
+			return v
+		}
+		if rest, ok := strings.CutPrefix(key, "WOLVEFLOW_"); ok {
+			return getenv("WOLVE_" + rest)
+		}
+		return ""
+	}
 }
 
 // runWith is run with the browser launcher supplied by the caller.
 func runWith(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer, browser func(string) error) int {
-	global := flag.NewFlagSet("wolve", flag.ContinueOnError)
+	global := flag.NewFlagSet("wolveflow", flag.ContinueOnError)
 	global.SetOutput(io.Discard)
 	baseURL := global.String("url", firstNonEmpty(getenv(envURL), defaultURL), "")
 	if err := global.Parse(args); err != nil {
@@ -101,7 +115,7 @@ func runWith(ctx context.Context, args []string, getenv func(string) string, std
 			fmt.Fprint(stdout, usageText)
 			return 0
 		}
-		fmt.Fprintf(stderr, "wolve: %v\n\n%s", err, usageText)
+		fmt.Fprintf(stderr, "wolveflow: %v\n\n%s", err, usageText)
 		return 2
 	}
 	rest := global.Args()
@@ -110,13 +124,17 @@ func runWith(ctx context.Context, args []string, getenv func(string) string, std
 		return 0
 	}
 	if rest[0] == "version" {
-		fmt.Fprintf(stdout, "wolve %s\n", version)
+		fmt.Fprintf(stdout, "wolveflow %s\n", version)
 		return 0
+	}
+	if rest[0] == "serve" {
+		fmt.Fprintln(stderr, "wolveflow serve: the local runtime is not part of this build yet. This build is the client: it talks to https://wolveflake.io, or to another server with --url or WOLVEFLOW_URL.")
+		return 2
 	}
 
 	store, err := defaultCredStore(getenv)
 	if err != nil {
-		fmt.Fprintf(stderr, "wolve: %v\n", err)
+		fmt.Fprintf(stderr, "wolveflow: %v\n", err)
 		return 1
 	}
 	a := &app{
@@ -143,16 +161,16 @@ func runWith(ctx context.Context, args []string, getenv func(string) string, std
 	}
 	cmd, ok := commands[rest[0]]
 	if !ok {
-		fmt.Fprintf(stderr, "wolve: unknown command %q\n\n%s", rest[0], usageText)
+		fmt.Fprintf(stderr, "wolveflow: unknown command %q\n\n%s", rest[0], usageText)
 		return 2
 	}
 	if err := cmd(ctx, rest[1:]); err != nil {
 		var usage *usageError
 		if errors.As(err, &usage) {
-			fmt.Fprintf(stderr, "wolve %s: %v\n", rest[0], err)
+			fmt.Fprintf(stderr, "wolveflow %s: %v\n", rest[0], err)
 			return 2
 		}
-		fmt.Fprintf(stderr, "wolve %s: %v\n", rest[0], err)
+		fmt.Fprintf(stderr, "wolveflow %s: %v\n", rest[0], err)
 		return 1
 	}
 	return 0
@@ -177,7 +195,7 @@ func firstNonEmpty(values ...string) string {
 }
 
 // parseInterspersed parses flags that may appear before, between or after
-// positional arguments (`wolve add <url> --name x`), which the flag package
+// positional arguments (`wolveflow add <url> --name x`), which the flag package
 // does not do by itself. It returns the positional arguments.
 func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 	fs.SetOutput(io.Discard)
@@ -225,7 +243,7 @@ func (a *app) add(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return usagef("expected one endpoint URL, e.g. wolve add https://acme.dev/refunds --name create_refund")
+		return usagef("expected one endpoint URL, e.g. wolveflow add https://acme.dev/refunds --name create_refund")
 	}
 	endpoint, err := url.Parse(pos[0])
 	if err != nil || (endpoint.Scheme != "http" && endpoint.Scheme != "https") || endpoint.Host == "" {
@@ -325,7 +343,7 @@ func (a *app) chain(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) < 2 {
-		return usagef("expected a service name and at least one capability, e.g. wolve chain refund verify_user create_refund")
+		return usagef("expected a service name and at least one capability, e.g. wolveflow chain refund verify_user create_refund")
 	}
 	if err := checkID("service", pos[0]); err != nil {
 		return err
@@ -393,7 +411,7 @@ func (a *app) run(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(pos) == 0 {
-		return usagef("expected a service name, e.g. wolve run refund order=A-1042")
+		return usagef("expected a service name, e.g. wolveflow run refund order=A-1042")
 	}
 	entry, err := parseEntry(*input, pos[1:])
 	if err != nil {
@@ -404,7 +422,7 @@ func (a *app) run(ctx context.Context, args []string) error {
 	if err != nil {
 		var apiErr *apiError
 		if errors.As(err, &apiErr) && strings.Contains(apiErr.Message, "not found") {
-			return fmt.Errorf("service %q not found: list services with `wolve ls`", pos[0])
+			return fmt.Errorf("service %q not found: list services with `wolveflow ls`", pos[0])
 		}
 		return err
 	}
@@ -431,7 +449,7 @@ func (a *app) run(ctx context.Context, args []string) error {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("run %s is still in progress after %s: check it later with `wolve trace %s`", runID, *timeout, runID)
+			return fmt.Errorf("run %s is still in progress after %s: check it later with `wolveflow trace %s`", runID, *timeout, runID)
 		}
 		select {
 		case <-ctx.Done():
@@ -445,7 +463,7 @@ func (a *app) run(ctx context.Context, args []string) error {
 
 func (a *app) trace(ctx context.Context, args []string) error {
 	if len(args) != 1 {
-		return usagef("expected one run id, e.g. wolve trace 8ee9444a-...")
+		return usagef("expected one run id, e.g. wolveflow trace 8ee9444a-...")
 	}
 	state, err := a.client.getState(ctx, args[0])
 	if err != nil {

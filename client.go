@@ -15,11 +15,11 @@ import (
 )
 
 const (
-	// defaultURL is the hosted service. Point WOLVE_URL (or --url) at a local
+	// defaultURL is the hosted service. Point WOLVEFLOW_URL (or --url) at a local
 	// runtime, e.g. http://127.0.0.1:8080, to use that instead.
 	defaultURL = "https://wolveflake.io"
-	envURL     = "WOLVE_URL"
-	envAPIKey  = "WOLVE_API_KEY"
+	envURL     = "WOLVEFLOW_URL"
+	envAPIKey  = "WOLVEFLOW_API_KEY"
 )
 
 // apiError is a non-2xx response from the /v1 API.
@@ -39,7 +39,7 @@ type client struct {
 	http    *http.Client
 
 	// bearer is the credential sent with each request: an organization API
-	// key, or the access token saved by `wolve login`. usingAPIKey says which.
+	// key, or the access token saved by `wolveflow login`. usingAPIKey says which.
 	bearer      string
 	usingAPIKey bool
 	// loadBearer fetches the saved sign-in the first time a request needs
@@ -126,12 +126,12 @@ func (c *client) explainStatus(status int, raw []byte) error {
 		msg = msg[:300] + "..."
 	}
 	if status == http.StatusUnauthorized || status == http.StatusForbidden {
-		hint := fmt.Sprintf("run `wolve login`, or set %s to an organization API key", envAPIKey)
+		hint := fmt.Sprintf("run `wolveflow login`, or set %s to an organization API key", envAPIKey)
 		switch {
 		case c.usingAPIKey:
 			hint = fmt.Sprintf("check that %s is a valid organization API key", envAPIKey)
 		case c.bearer != "":
-			hint = "your sign-in was not accepted: run `wolve login` again"
+			hint = "your sign-in was not accepted: run `wolveflow login` again"
 		}
 		if msg == "" {
 			msg = "not authorized"
