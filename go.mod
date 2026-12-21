@@ -1,4 +1,4 @@
-module github.com/wolveflake/wolve
+module github.com/wolveflake/wolveflow
 
 go 1.22
 
