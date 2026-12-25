@@ -1,0 +1,156 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package services;
+option go_package = "github.com/wolveflake/wolveflow/proto/services";
+
+import "proto/model/workflow.proto";
+import "proto/model/states.proto";
+import "proto/services/event.proto";
+import "proto/services/workflow_state.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+
+message TriggerWorkflowRequest {
+  // entrypoint is the payload to start the workflow with. Basically it represents input[0]
+  google.protobuf.Struct entrypoint = 1;
+
+  // workflow can be specified either by ID or by full configuration.
+  oneof workflow {
+    // workflow_cfg_id is the ID of an existing workflow to trigger.
+    string workflow_cfg_id = 10;
+
+    // workflow_cfg is a full workflow definition.
+    model.Workflow workflow_cfg = 11;
+  }
+}
+
+message TriggerWorkflowResponse {
+  // workflow_id is the ID of the triggered workflow.
+  string workflow_id = 1;
+}
+
+message StreamWorkflowStateRequest {
+  // workflow_id is the unique identifier for the workflow to stream.
+  string workflow_id = 1;
+}
+
+message StreamWorkflowStateResponse {
+  // workflow_state is the current workflow state snapshot.
+  model.WorkflowState workflow_state = 1;
+}
+
+message ListWorkflowsRequest {
+  int32 page_size = 1;    // max results per page (default 20, max 100)
+  string page_token = 2;  // opaque cursor from previous response
+}
+
+message ListWorkflowsResponse {
+  repeated model.WorkflowState workflows = 1;
+  string next_page_token = 2;  // empty = no more pages
+}
+
+message GetWorkflowRequest {
+  string workflow_id = 1;
+}
+
+message GetWorkflowResponse {
+  model.WorkflowState workflow_state = 1;
+}
+
+message CancelWorkflowRequest {
+  string workflow_id = 1;
+  string reason = 2;
+}
+
+message CancelWorkflowResponse {
+  model.WorkflowState workflow_state = 1;
+}
+
+message RetryWorkflowRequest {
+  string workflow_id = 1;
+}
+
+message RetryWorkflowResponse {
+  // workflow_id is the ID of the newly triggered workflow.
+  string workflow_id = 1;
+}
+
+service FrontendService {
+  // Triggers a workflow execution with the given configuration and entrypoint.
+  rpc Trigger(TriggerWorkflowRequest) returns (TriggerWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflows/trigger"
+      body: "*"
+    };
+  }
+
+  // StreamWorkflowState streams workflow state updates as a server-streaming RPC.
+  // The HTTP endpoint is handled by a custom SSE handler for browser compatibility.
+  rpc StreamWorkflowState(StreamWorkflowStateRequest) returns (stream StreamWorkflowStateResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/state/{workflow_id}/stream"
+    };
+  }
+
+  // ListWorkflows returns all workflows.
+  rpc ListWorkflows(ListWorkflowsRequest) returns (ListWorkflowsResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflows"
+    };
+  }
+
+  // GetWorkflow returns a workflow by ID.
+  rpc GetWorkflow(GetWorkflowRequest) returns (GetWorkflowResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflows/{workflow_id}"
+    };
+  }
+
+  // CancelWorkflow cancels a running workflow.
+  rpc CancelWorkflow(CancelWorkflowRequest) returns (CancelWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflows/{workflow_id}/cancel"
+      body: "*"
+    };
+  }
+
+  // PauseWorkflow halts activation of new steps without ending the run.
+  // Request/response types are shared with StateEngineService rather than
+  // duplicated; this surface rejects cancel_processing, which belongs to
+  // CancelWorkflow.
+  // Steps and sub-workflows already in flight continue to completion; the
+  // workflow simply stops advancing past them until ResumeWorkflow is called.
+  rpc PauseWorkflow(PauseWorkflowRequest) returns (PauseWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflows/{workflow_id}/pause"
+      body: "*"
+    };
+  }
+
+  // ResumeWorkflow returns a paused workflow to IN_PROGRESS and activates any
+  // steps whose inputs were satisfied while it was paused.
+  rpc ResumeWorkflow(ResumeWorkflowRequest) returns (ResumeWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflows/{workflow_id}/resume"
+      body: "*"
+    };
+  }
+
+  // RetryWorkflow re-triggers a failed workflow with the same configuration.
+  rpc RetryWorkflow(RetryWorkflowRequest) returns (RetryWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflows/{workflow_id}/retry"
+      body: "*"
+    };
+  }
+
+  // GetEvent returns an event by its ID, including the payload.
+  rpc GetEvent(GetEventRequest) returns (GetEventResponse) {
+    option (google.api.http) = {
+      get: "/v1/events/{event_id}"
+    };
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "processor": {
+    "id": "billing-reply",
+    "documentation": "Drafts a billing answer. Input: ticket_id, message, and the billing-account fields found, plan, invoices, duplicate_invoices. Returns ticket_id, desk, reply.",
+    "http": {
+      "lambdas": [
+        {
+          "url": "http://127.0.0.1:9098/billing/reply"
+        }
+      ],
+      "max_retries": 2
+    }
+  }
+}

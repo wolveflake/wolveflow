@@ -1,0 +1,33 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package triggers;
+option go_package = "github.com/wolveflake/wolveflow/proto/triggers";
+
+import "proto/common/secret.proto";
+
+// SlackTriggerConfig contains configuration for Slack-based triggers.
+message SlackTriggerConfig {
+  // signing_secret for request signature validation.
+  // Found in Slack app's "Basic Information" page.
+  common.SecretValue signing_secret = 1;
+
+  // event_types to listen for (e.g., "app_mention", "message.channels").
+  // If empty, all events are accepted.
+  repeated string event_types = 2;
+
+  // channel_ids to filter events by channel (optional).
+  // If empty, all channels are accepted.
+  repeated string channel_ids = 3;
+
+  // bot_user_id to ignore bot's own messages (optional).
+  // If set, events from this user will be filtered out.
+  string bot_user_id = 4;
+
+  // url_path is the custom URL path for this Slack webhook.
+  // Example: "/slack/events" or "/integrations/slack"
+  // If not set, defaults to "/v1/webhooks/{trigger_id}".
+  string url_path = 5;
+}

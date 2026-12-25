@@ -1,0 +1,41 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "ratelimit",
+    srcs = [
+        "bucket.go",
+        "service.go",
+        "store.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/ratelimit",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/logger",
+        "//go/common/server",
+        "//proto/services",
+        "@com_github_gorilla_mux//:mux",
+        "@com_github_grpc_ecosystem_grpc_gateway_v2//runtime",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//status",
+        "@org_golang_google_protobuf//encoding/protojson",
+        "@org_uber_go_zap//:zap",
+    ],
+)
+
+go_test(
+    name = "ratelimit_test",
+    srcs = [
+        "bucket_test.go",
+        "service_test.go",
+    ],
+    embed = [":ratelimit"],
+    deps = [
+        "//go/common/auth",
+        "//proto/services",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

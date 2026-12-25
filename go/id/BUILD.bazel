@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "id",
+    srcs = ["generator.go"],
+    importpath = "github.com/wolveflake/wolveflow/go/id",
+    visibility = ["//visibility:public"],
+    deps = ["@com_github_google_uuid//:uuid"],
+)
+
+go_test(
+    name = "id_test",
+    srcs = ["generator_test.go"],
+    embed = [":id"],
+    deps = ["@com_github_google_uuid//:uuid"],
+)

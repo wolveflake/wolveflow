@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "mcp",
+    srcs = ["service.go"],
+    importpath = "github.com/wolveflake/wolveflow/go/mcp",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/logger",
+        "@com_github_modelcontextprotocol_go_sdk//auth",
+        "@com_github_modelcontextprotocol_go_sdk//mcp",
+        "@com_github_modelcontextprotocol_go_sdk//oauthex",
+    ],
+)
+
+go_test(
+    name = "mcp_test",
+    srcs = ["service_test.go"],
+    embed = [":mcp"],
+    deps = [
+        "@com_github_modelcontextprotocol_go_sdk//mcp",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

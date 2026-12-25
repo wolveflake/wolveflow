@@ -1,0 +1,151 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package services;
+option go_package = "github.com/wolveflake/wolveflow/proto/services";
+
+import "google/api/annotations.proto";
+
+// RateLimitConfig defines tier-based rate limiting configuration.
+message RateLimitConfig {
+  // tiers maps tier name to its rate limits.
+  map<string, TierRateLimits> tiers = 1;
+
+  // org_tiers maps org ID to a tier name override.
+  map<string, string> org_tiers = 2;
+
+  // default_tier is the tier used when an org has no override.
+  string default_tier = 3;
+}
+
+// TierRateLimits defines rate limits for all resources in a tier.
+message TierRateLimits {
+  // resources maps resource name to its rate limit.
+  map<string, ResourceRateLimit> resources = 1;
+
+  // quotas maps resource name to its quota (total count cap).
+  map<string, ResourceQuota> quotas = 2;
+}
+
+// ResourceRateLimit defines the token bucket parameters for a resource.
+message ResourceRateLimit {
+  // max_tokens is the maximum number of tokens in the bucket.
+  double max_tokens = 1;
+
+  // refill_per_second is the rate at which tokens are refilled.
+  double refill_per_second = 2;
+}
+
+// ResourceQuota defines a hard cap on the total count of a resource.
+message ResourceQuota {
+  // max_count is the maximum number of items allowed.
+  int64 max_count = 1;
+}
+
+// AllowRequest asks the rate limiter whether an operation is allowed.
+message AllowRequest {
+  // org_id identifies the tenant.
+  string org_id = 1;
+
+  // resource is the resource being rate-limited (e.g. "workflow_triggers").
+  string resource = 2;
+
+  // tokens is the number of tokens to consume (default 1).
+  int32 tokens = 3;
+}
+
+// AllowResponse indicates whether the operation was allowed.
+message AllowResponse {
+  // allowed is true if tokens were consumed.
+  bool allowed = 1;
+
+  // remaining is the approximate number of tokens remaining.
+  double remaining = 2;
+
+  // retry_after_seconds is set when allowed=false, indicating when to retry.
+  double retry_after_seconds = 3;
+}
+
+// CheckQuotaRequest asks the rate limiter whether a resource is within its quota.
+message CheckQuotaRequest {
+  // org_id identifies the tenant.
+  string org_id = 1;
+
+  // resource is the resource being checked (e.g. "workflow_configs").
+  string resource = 2;
+
+  // current_count is the caller-provided current count of items.
+  int64 current_count = 3;
+}
+
+// CheckQuotaResponse indicates whether the resource is within its quota.
+message CheckQuotaResponse {
+  // allowed is true if current_count < max_count.
+  bool allowed = 1;
+
+  // max_count is the configured quota limit.
+  int64 max_count = 2;
+
+  // current_count is the count that was checked.
+  int64 current_count = 3;
+}
+
+// GetUsageRequest retrieves current rate limit usage for an org.
+message GetUsageRequest {
+  // org_id identifies the tenant.
+  string org_id = 1;
+}
+
+// GetUsageResponse contains current usage for all rate-limited resources.
+message GetUsageResponse {
+  // resources maps resource name to its current rate limit usage.
+  map<string, ResourceUsage> resources = 1;
+
+  // quotas maps resource name to its configured quota.
+  map<string, QuotaUsage> quotas = 2;
+}
+
+// ResourceUsage reports the current state of a resource's token bucket.
+message ResourceUsage {
+  // remaining is the approximate number of tokens remaining.
+  double remaining = 1;
+
+  // max_tokens is the bucket capacity.
+  double max_tokens = 2;
+
+  // refill_per_second is the refill rate.
+  double refill_per_second = 3;
+}
+
+// QuotaUsage reports the configured quota for a resource.
+message QuotaUsage {
+  // max_count is the quota limit.
+  int64 max_count = 1;
+}
+
+service RateLimitService {
+  // Allow checks whether an operation is allowed under the rate limit.
+  rpc Allow(AllowRequest) returns (AllowResponse) {
+    option (google.api.http) = {
+      post: "/v1/ratelimit/allow"
+      body: "*"
+    };
+  }
+
+  // CheckQuota checks whether a resource is within its quota.
+  rpc CheckQuota(CheckQuotaRequest) returns (CheckQuotaResponse) {
+    option (google.api.http) = {
+      post: "/v1/ratelimit/check-quota"
+      body: "*"
+    };
+  }
+
+  // GetUsage returns current rate limit usage for an org.
+  rpc GetUsage(GetUsageRequest) returns (GetUsageResponse) {
+    option (google.api.http) = {
+      get: "/v1/ratelimit/usage/{org_id}"
+    };
+  }
+}

@@ -1,43 +1,74 @@
 name: Release
 
+# Builds the release archives (release/build.sh), smoke-tests them on Linux
+# and macOS, and, for a pushed v* tag, attaches them to a DRAFT GitHub release.
+# Nothing is published until a maintainer reviews and publishes the draft.
+# Run it by hand (Actions > Release > Run workflow) for a dry run that builds
+# and tests without creating a release.
+
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, e.g. v0.1.0-rc.1 (dry run: no release is created)"
+        required: true
 
-permissions:
-  contents: write
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
 
 jobs:
-  release:
+  build:
+    name: Build archives
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: stable
-      - run: go test -count=1 ./...
+          go-version-file: go.mod
       - name: Build
-        env:
-          CGO_ENABLED: "0"
-          VERSION: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 windows/amd64; do
-            os="${target%/*}"; arch="${target#*/}"
-            name="wolveflow_${VERSION}_${os}_${arch}"
-            bin="wolveflow"; [ "$os" = windows ] && bin="wolveflow.exe"
-            mkdir -p "build/$name"
-            GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "build/$name/$bin" .
-            cp LICENSE README.md "build/$name/"
-            if [ "$os" = windows ]; then
-              (cd build && zip -qr "../dist/$name.zip" "$name")
-            else
-              tar -C build -czf "dist/$name.tar.gz" "$name"
-            fi
-          done
-          (cd dist && sha256sum * > checksums.txt)
-      - name: Publish
+        run: release/build.sh "$VERSION" dist
+      - name: Smoke test (linux/amd64)
+        run: release/smoke_test.sh "dist/wolveflow_${VERSION#v}_linux_amd64.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-archives
+          path: dist/
+          if-no-files-found: error
+
+  smoke-macos:
+    name: Smoke test (darwin/arm64)
+    runs-on: macos-14
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-archives
+          path: dist
+      - run: release/smoke_test.sh "dist/wolveflow_${VERSION#v}_darwin_arm64.tar.gz"
+
+  draft-release:
+    name: Draft GitHub release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    needs: [build, smoke-macos]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-archives
+          path: dist
+      - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/* --title "${{ github.ref_name }}" --generate-notes
+        run: |
+          flags=(--draft --title "Wolveflow $VERSION" --generate-notes)
+          [[ "$VERSION" == *-* ]] && flags+=(--prerelease)
+          gh release create "$VERSION" dist/* --repo "$GITHUB_REPOSITORY" "${flags[@]}"

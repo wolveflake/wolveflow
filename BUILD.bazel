@@ -1,0 +1,35 @@
+load("@gazelle//:def.bzl", "gazelle")
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+# gazelle:prefix github.com/wolveflake/wolveflow
+# gazelle:go_naming_convention import
+# The generated .pb.go files are committed (so `go install` works); Bazel
+# compiles them as plain Go instead of running protoc.
+# gazelle:proto disable_global
+# gazelle:exclude web/node_modules
+# gazelle:exclude web/console/dist
+gazelle(name = "gazelle")
+
+go_library(
+    name = "wolveflow_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/wolveflake/wolveflow",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//go/local_runtime",
+        "//go/wolveflow_cli",
+    ],
+)
+
+go_binary(
+    name = "wolveflow",
+    embed = [":wolveflow_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "wolveflow_test",
+    srcs = ["main_test.go"],
+    embed = [":wolveflow_lib"],
+    deps = ["@com_github_stretchr_testify//assert"],
+)

@@ -1,0 +1,16 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package model;
+option go_package = "github.com/wolveflake/wolveflow/proto/model";
+
+// TenantInfo identifies the organization and user that own a resource.
+message TenantInfo {
+  // org_id is the identity provider's organization ID.
+  string org_id = 1;
+
+  // user_id is the identity-provider subject (user ID).
+  string user_id = 2;
+}

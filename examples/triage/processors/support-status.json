@@ -1,0 +1,7 @@
+{
+  "processor": {
+    "id": "support-status",
+    "documentation": "Finds service incidents that match the request. Input: message. Returns incidents, open_incidents.",
+    "http": { "lambdas": [{ "url": "http://127.0.0.1:9098/support/status" }], "max_retries": 2 }
+  }
+}

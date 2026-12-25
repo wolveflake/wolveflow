@@ -1,0 +1,20 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+# Runs the quickstart (HTTP API and MCP) against the real local runtime binary.
+sh_test(
+    name = "quickstart_test",
+    srcs = ["quickstart_test.sh"],
+    args = [
+        "$(rootpath //:wolveflow)",
+        "$(rootpath run.sh)",
+    ],
+    data = [
+        "count.processor.json",
+        "processor.py",
+        "run.sh",
+        "service.json",
+        "shout.processor.json",
+        "//:wolveflow",
+    ],
+    tags = ["requires-network"],
+)

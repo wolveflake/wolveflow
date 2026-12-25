@@ -1,0 +1,7 @@
+{
+  "processor": {
+    "id": "shout",
+    "documentation": "Upper-cases input.text and adds an exclamation mark.",
+    "http": { "lambdas": [{ "url": "http://127.0.0.1:9099/shout" }], "max_retries": 2 }
+  }
+}

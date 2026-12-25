@@ -1,0 +1,18 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package model;
+option go_package = "github.com/wolveflake/wolveflow/proto/model";
+
+// Lambda represents a serverless function that can be invoked as part of a workflow.
+message Lambda {
+  // Required.
+  // url is the endpoint where the lambda can be accessed.
+  string url = 1;
+
+  // Optional. Default is 100.
+  // weight is used to determine the probability of selecting this lambda when multiple lambdas are available.
+  uint32 weight = 2;
+}

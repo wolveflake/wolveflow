@@ -1,0 +1,38 @@
+{
+  "workflow_cfg": {
+    "id": "tech-desk",
+    "name": "tech-desk",
+    "description": "Sub-workflow for technical tickets: check service status, then draft a reply. Its entry is the open-ticket output.",
+    "steps": [
+      {
+        "id": 1,
+        "name": "status",
+        "inputs": [
+          0
+        ],
+        "processor_id": "support-status",
+        "input_mappings": {
+          "message": "entry.message"
+        }
+      },
+      {
+        "id": 2,
+        "name": "reply",
+        "inputs": [
+          0,
+          1
+        ],
+        "processor_id": "support-reply",
+        "input_mappings": {
+          "ticket_id": "entry.ticket_id",
+          "message": "entry.message",
+          "incidents": "status.incidents",
+          "open_incidents": "status.open_incidents"
+        }
+      }
+    ],
+    "result_step_ids": [
+      2
+    ]
+  }
+}

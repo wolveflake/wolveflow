@@ -1,0 +1,286 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package triggers;
+option go_package = "github.com/wolveflake/wolveflow/proto/triggers";
+
+import "proto/triggers/trigger.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+
+// ============================================================================
+// Trigger CRUD Messages
+// ============================================================================
+
+message CreateTriggerRequest {
+  Trigger trigger = 1;
+}
+
+message CreateTriggerResponse {
+  Trigger trigger = 1;
+}
+
+message GetTriggerRequest {
+  string trigger_id = 1;
+}
+
+message GetTriggerResponse {
+  Trigger trigger = 1;
+
+  // runtime_info contains type-specific runtime information for the trigger.
+  TriggerRuntimeInfo runtime_info = 2;
+}
+
+// ============================================================================
+// Runtime Info Messages
+// ============================================================================
+
+// TriggerRuntimeInfo contains type-specific runtime information for a trigger.
+// This is computed server-side and not stored with the trigger configuration.
+message TriggerRuntimeInfo {
+  oneof info {
+    CronRuntimeInfo cron = 1;
+    WebhookRuntimeInfo webhook = 2;
+    SlackRuntimeInfo slack = 3;
+  }
+}
+
+// CronRuntimeInfo contains runtime information for cron triggers.
+message CronRuntimeInfo {
+  // next_fire_time is when the trigger will next fire (milliseconds since epoch).
+  int64 next_fire_time = 1;
+
+  // last_fire_time is when the trigger last fired (milliseconds since epoch).
+  // Zero if never fired.
+  int64 last_fire_time = 2;
+}
+
+// WebhookRuntimeInfo contains runtime information for webhook triggers.
+message WebhookRuntimeInfo {
+  // webhook_url is the full URL to send webhook requests to.
+  string webhook_url = 1;
+}
+
+// SlackRuntimeInfo contains runtime information for Slack triggers.
+message SlackRuntimeInfo {
+  // webhook_url is the full URL to configure in Slack app settings.
+  string webhook_url = 1;
+}
+
+message UpdateTriggerRequest {
+  Trigger trigger = 1;
+}
+
+message UpdateTriggerResponse {
+  Trigger trigger = 1;
+}
+
+message DeleteTriggerRequest {
+  string trigger_id = 1;
+}
+
+message DeleteTriggerResponse {}
+
+message ListTriggersRequest {
+  // Optional filters
+  TriggerType type = 1;
+  TriggerStatus status = 2;
+  string workflow_cfg_id = 3;
+  repeated string tags = 4;
+
+  // Pagination
+  int32 page_size = 10;
+  string page_token = 11;
+}
+
+message ListTriggersResponse {
+  repeated Trigger triggers = 1;
+  string next_page_token = 2;
+  int32 total_count = 3;
+}
+
+// ============================================================================
+// Trigger Control Messages
+// ============================================================================
+
+message EnableTriggerRequest {
+  string trigger_id = 1;
+}
+
+message EnableTriggerResponse {
+  Trigger trigger = 1;
+}
+
+message DisableTriggerRequest {
+  string trigger_id = 1;
+}
+
+message DisableTriggerResponse {
+  Trigger trigger = 1;
+}
+
+// ============================================================================
+// Execution History Messages
+// ============================================================================
+
+message ListTriggerExecutionsRequest {
+  string trigger_id = 1;
+
+  // Time range filter (milliseconds)
+  int64 start_time = 2;
+  int64 end_time = 3;
+
+  // Status filter
+  TriggerExecution.ExecutionStatus status = 4;
+
+  // Pagination
+  int32 page_size = 10;
+  string page_token = 11;
+}
+
+message ListTriggerExecutionsResponse {
+  repeated TriggerExecution executions = 1;
+  string next_page_token = 2;
+  int32 total_count = 3;
+}
+
+// ============================================================================
+// Webhook Invocation Messages
+// ============================================================================
+
+message InvokeWebhookRequest {
+  // trigger_id identifies which webhook trigger to invoke.
+  string trigger_id = 1;
+
+  // payload is the webhook request body.
+  google.protobuf.Struct payload = 2;
+
+  // signature for webhook validation (platform-specific format).
+  string signature = 3;
+
+  // event_type from the webhook (e.g., Slack event type).
+  string event_type = 4;
+
+  // headers from the webhook request (for validation).
+  map<string, string> headers = 5;
+}
+
+message InvokeWebhookResponse {
+  // execution contains the result of the trigger execution.
+  TriggerExecution execution = 1;
+
+  // challenge is returned for webhook URL verification (e.g., Slack challenge).
+  string challenge = 2;
+}
+
+// ============================================================================
+// Manual Trigger Messages
+// ============================================================================
+
+message ManualTriggerRequest {
+  // trigger_id identifies which trigger to execute manually.
+  string trigger_id = 1;
+
+  // entrypoint_override replaces the trigger's entrypoint template.
+  google.protobuf.Struct entrypoint_override = 2;
+}
+
+message ManualTriggerResponse {
+  TriggerExecution execution = 1;
+}
+
+// ============================================================================
+// Service Definition
+// ============================================================================
+
+// TriggerService manages trigger configurations and executions.
+service TriggerService {
+  // -------------------------------------------------------------------------
+  // CRUD Operations
+  // -------------------------------------------------------------------------
+
+  // CreateTrigger creates a new trigger configuration.
+  rpc CreateTrigger(CreateTriggerRequest) returns (CreateTriggerResponse) {
+    option (google.api.http) = {
+      post: "/v1/triggers"
+      body: "*"
+    };
+  }
+
+  // GetTrigger retrieves a trigger by ID.
+  rpc GetTrigger(GetTriggerRequest) returns (GetTriggerResponse) {
+    option (google.api.http) = {
+      get: "/v1/triggers/{trigger_id}"
+    };
+  }
+
+  // UpdateTrigger updates an existing trigger configuration.
+  rpc UpdateTrigger(UpdateTriggerRequest) returns (UpdateTriggerResponse) {
+    option (google.api.http) = {
+      put: "/v1/triggers/{trigger.trigger_id}"
+      body: "*"
+    };
+  }
+
+  // DeleteTrigger removes a trigger configuration.
+  rpc DeleteTrigger(DeleteTriggerRequest) returns (DeleteTriggerResponse) {
+    option (google.api.http) = {
+      delete: "/v1/triggers/{trigger_id}"
+    };
+  }
+
+  // ListTriggers returns all triggers matching the filter criteria.
+  rpc ListTriggers(ListTriggersRequest) returns (ListTriggersResponse) {
+    option (google.api.http) = {
+      get: "/v1/triggers"
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Control Operations
+  // -------------------------------------------------------------------------
+
+  // EnableTrigger activates a trigger so it will fire.
+  rpc EnableTrigger(EnableTriggerRequest) returns (EnableTriggerResponse) {
+    option (google.api.http) = {
+      post: "/v1/triggers/{trigger_id}/enable"
+    };
+  }
+
+  // DisableTrigger deactivates a trigger without deleting it.
+  rpc DisableTrigger(DisableTriggerRequest) returns (DisableTriggerResponse) {
+    option (google.api.http) = {
+      post: "/v1/triggers/{trigger_id}/disable"
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Execution Operations
+  // -------------------------------------------------------------------------
+
+  // ListTriggerExecutions returns the execution history for a trigger.
+  rpc ListTriggerExecutions(ListTriggerExecutionsRequest) returns (ListTriggerExecutionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/triggers/{trigger_id}/executions"
+    };
+  }
+
+  // InvokeWebhook processes an incoming webhook and triggers a workflow.
+  // This endpoint is called by external systems (Slack, GitHub, etc.).
+  rpc InvokeWebhook(InvokeWebhookRequest) returns (InvokeWebhookResponse) {
+    option (google.api.http) = {
+      post: "/v1/webhooks/{trigger_id}"
+      body: "*"
+    };
+  }
+
+  // ManualTrigger executes a trigger manually for testing or debugging.
+  rpc ManualTrigger(ManualTriggerRequest) returns (ManualTriggerResponse) {
+    option (google.api.http) = {
+      post: "/v1/triggers/{trigger_id}/trigger"
+      body: "*"
+    };
+  }
+}

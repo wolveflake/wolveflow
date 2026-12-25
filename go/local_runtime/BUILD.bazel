@@ -1,0 +1,31 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "local_runtime",
+    srcs = ["local_runtime.go"],
+    importpath = "github.com/wolveflake/wolveflow/go/local_runtime",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/logger",
+        "//go/common/safehttp",
+        "//go/common/server",
+        "//go/common/web",
+        "//go/integrations",
+        "//go/lambdas/ai_router/server",
+        "//go/mcp",
+        "//go/secret_manager",
+        "//go/triggers",
+        "//go/triggers/cron",
+        "//go/wolveflow_memory",
+        "//web/console",
+        "@org_golang_google_grpc//:grpc",
+    ],
+)
+
+go_test(
+    name = "local_runtime_test",
+    srcs = ["local_runtime_test.go"],
+    embed = [":local_runtime"],
+    deps = ["@com_github_stretchr_testify//assert"],
+)

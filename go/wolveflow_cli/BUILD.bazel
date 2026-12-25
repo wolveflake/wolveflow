@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "wolveflow_cli",
+    srcs = [
+        "auth.go",
+        "client.go",
+        "main.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/wolveflow_cli",
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "wolveflow_cli_test",
+    srcs = [
+        "auth_test.go",
+        "main_test.go",
+    ],
+    embed = [":wolveflow_cli"],
+    deps = [
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

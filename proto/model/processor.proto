@@ -1,0 +1,129 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package model;
+option go_package = "github.com/wolveflake/wolveflow/proto/model";
+
+import "google/protobuf/struct.proto";
+import "proto/model/lambda.proto";
+import "proto/model/tenant.proto";
+import "proto/common/secret.proto";
+
+// FieldSchema describes the type and constraints of a single field
+// in a processor's input or output.
+message FieldSchema {
+    // The field type: "string", "number", "boolean", "object", "array".
+    string type = 1;
+    // Whether this field is required.
+    bool required = 2;
+    // Human-readable description of the field.
+    string description = 3;
+}
+
+// RefreshStrategy describes how an integration's access_token is refreshed
+// (or not). Used by the lazy-refresh layer to dispatch the right refresher.
+enum RefreshStrategy {
+    // Static tokens that never expire (Telegram bot, OpenAI API key).
+    REFRESH_STRATEGY_NONE = 0;
+    // Standard OAuth2 refresh-token flow (grant_type=refresh_token).
+    REFRESH_STRATEGY_OAUTH2_REFRESH = 1;
+    // Provider-specific long-lived token endpoint (Instagram Graph
+    // /refresh_access_token).
+    REFRESH_STRATEGY_CUSTOM_LONG_LIVED = 2;
+}
+
+message Processor {
+    // unique identifier for the processor.
+    string id = 1;
+
+    // Tenant ownership information.
+    TenantInfo tenant = 2;
+
+    // Processor type configuration.
+    oneof type {
+        HttpProcessor http = 10;
+        DelayedProcessor delayed = 11;
+        ApprovalProcessor approval = 12;
+        IntegrationProcessor integration = 13;
+    }
+
+    // Schema describing the fields this processor expects as input.
+    map<string, FieldSchema> input_schema = 20;
+    // Schema describing the fields this processor produces as output.
+    map<string, FieldSchema> output_schema = 21;
+
+    // Reference or link to a markdown file with documentation for this processor.
+    // Intended for both AI agents and human users to understand processor behavior.
+    string documentation = 22;
+
+    // Schema describing configuration fields for this processor (e.g., API keys, tokens).
+    // The field type "secret" indicates sensitive values that should be masked in the UI.
+    map<string, FieldSchema> configuration = 23;
+
+    // Actual configuration values for this processor.
+    google.protobuf.Struct configuration_values = 24;
+
+    // Secret configuration values for this processor.
+    // Values are resolved at runtime and merged into lambda request config.
+    map<string, common.SecretValue> secret_configuration_values = 25;
+
+    // The domain this processor belongs to (e.g. "payments", "identity").
+    // Empty is treated as the "default" domain. The team owning that domain
+    // may call and edit it freely; every other team needs a processor_grant.
+    string domain = 26;
+
+    // 27 was sharing_policy, removed because processor_grant's key
+    // ((org_id, processor_id), caller_team) cannot express a per-service grant,
+    // so the field was declared but never read. Reserved rather than reused: if
+    // per-service sharing is added later it needs a different grant key, and a
+    // new field should say so rather than inheriting a name that once meant
+    // something else.
+    reserved 27;
+    reserved "sharing_policy";
+}
+
+// HttpProcessor calls HTTP lambda endpoints.
+message HttpProcessor {
+    // list of lambdas to call.
+    repeated Lambda lambdas = 1;
+
+    // maximum number of retries for the processor in case of failure.
+    uint32 max_retries = 2;
+
+    // maximum execution time in milliseconds for the processor.
+    uint64 max_execution_time_ms = 3;
+}
+
+// DelayedProcessor waits for a specified duration before completing.
+message DelayedProcessor {
+    // Duration to wait in milliseconds.
+    uint64 duration_ms = 1;
+}
+
+// ApprovalProcessor waits for human approval before completing.
+message ApprovalProcessor {
+    // Approval processor configuration (to be defined).
+    // Placeholder for future implementation.
+}
+
+// IntegrationProcessor invokes a third-party integration (Dropbox, Instagram,
+// Slack, Telegram, ChatGPT, Snapchat, ...) using a token the user pasted into
+// the Processor's secret_configuration_values["access_token"]. The lambda URL
+// and refresh strategy are looked up in the integration registry by `integration`.
+message IntegrationProcessor {
+    // Registry key — e.g. "dropbox", "instagram_poster", "slack".
+    string integration = 1;
+
+    // Operation within the integration — e.g. "list_folder_with_links",
+    // "send_message". The set of valid operations is declared by the
+    // integration registry and dispatched on inside the connector.
+    string operation = 2;
+
+    // maximum number of retries on lambda failure.
+    uint32 max_retries = 3;
+
+    // maximum execution time in milliseconds for the lambda call.
+    uint64 max_execution_time_ms = 4;
+}

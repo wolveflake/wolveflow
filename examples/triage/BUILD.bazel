@@ -1,0 +1,22 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+# Runs the triage demo (webhook, mock AI Router, desk sub-workflows) against
+# the real local runtime binary.
+sh_test(
+    name = "triage_test",
+    srcs = ["triage_test.sh"],
+    args = [
+        "$(rootpath //:wolveflow)",
+        "$(rootpath run.sh)",
+    ],
+    data = glob([
+        "processors/*.json",
+        "services/*.json",
+    ]) + [
+        "processor.py",
+        "run.sh",
+        "trigger.json",
+        "//:wolveflow",
+    ],
+    tags = ["requires-network"],
+)

@@ -1,0 +1,7 @@
+{
+  "processor": {
+    "id": "billing-account",
+    "documentation": "Looks up a customer's plan and recent invoices. Input: customer. Returns found, plan, invoices, duplicate_invoices.",
+    "http": { "lambdas": [{ "url": "http://127.0.0.1:9098/billing/account" }], "max_retries": 2 }
+  }
+}

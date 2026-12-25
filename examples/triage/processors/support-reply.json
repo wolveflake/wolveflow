@@ -1,0 +1,14 @@
+{
+  "processor": {
+    "id": "support-reply",
+    "documentation": "Drafts a technical answer. Input: ticket_id, message, and the support-status fields incidents, open_incidents. Returns ticket_id, desk, reply.",
+    "http": {
+      "lambdas": [
+        {
+          "url": "http://127.0.0.1:9098/support/reply"
+        }
+      ],
+      "max_retries": 2
+    }
+  }
+}

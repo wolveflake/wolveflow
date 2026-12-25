@@ -1,0 +1,550 @@
+.wf-app-theme {
+  position: relative;
+  min-height: 100vh;
+  isolation: isolate;
+  background: var(--wf-app-bg);
+  color: var(--wf-app-text);
+  font-family: 'Geist Variable', 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* Subtle atmospheric glow — fixed to viewport, behind all content.
+   Barely perceptible: faint indigo pool at top center, fading out. */
+.wf-app-theme::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -10%, var(--wf-glow-primary), transparent 55%),
+    radial-gradient(ellipse 40% 30% at 85% 15%, var(--wf-glow-secondary), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wf-app-theme > * {
+  position: relative;
+}
+
+.wf-app-sidebar {
+  background: var(--wf-app-surface);
+  border-right: 1px solid var(--wf-app-border);
+  box-shadow: var(--wf-shadow-sm);
+}
+
+.wf-app-brand-icon {
+  background: linear-gradient(140deg, var(--wf-accent) 0%, #10b981 100%);
+  box-shadow: 0 8px 18px rgba(99, 102, 241, 0.35);
+}
+
+.wf-app-brand-name {
+  font-family: 'Geist Variable', 'Inter', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.wf-app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--wf-app-topbar-bg);
+  border-bottom: 1px solid var(--wf-app-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.wf-app-main {
+  position: relative;
+  background: var(--wf-app-surface-muted);
+}
+
+.wf-app-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--wf-app-overlay);
+  backdrop-filter: blur(4px);
+  z-index: 30;
+}
+
+.wf-app-nav-active {
+  background: var(--wf-primary-soft-bg);
+  border-left: 3px solid var(--wf-accent);
+  color: var(--wf-app-text);
+  font-weight: 600;
+}
+
+.wf-app-nav-active svg {
+  color: var(--wf-accent);
+}
+
+.wf-app-card {
+  border-radius: 0.75rem;
+  border: 1px solid var(--wf-app-border);
+  background: var(--wf-app-surface);
+  box-shadow: var(--wf-shadow-sm);
+}
+
+.wf-app-card:hover {
+  border-color: var(--wf-app-border-strong);
+}
+
+.wf-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--wf-radius-lg);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22) 0%, rgba(129, 140, 248, 0.12) 100%);
+  border: 1px solid var(--wf-primary-soft-border);
+  color: var(--wf-accent-strong);
+  margin-bottom: 1rem;
+}
+
+.wf-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
+.wf-status[data-status='completed'] {
+  background: var(--wf-success-bg);
+  border-color: var(--wf-success-border);
+  color: var(--wf-success-text);
+}
+
+.wf-status[data-status='running'] {
+  background: var(--wf-primary-soft-bg);
+  border-color: var(--wf-primary-soft-border);
+  color: var(--wf-primary-soft-text);
+}
+
+.wf-status[data-status='failed'] {
+  background: var(--wf-danger-bg);
+  border-color: var(--wf-danger-border);
+  color: var(--wf-danger-text);
+}
+
+.wf-status[data-status='paused'],
+.wf-status[data-status='pending'] {
+  background: var(--wf-warning-bg);
+  border-color: var(--wf-warning-border);
+  color: var(--wf-warning-text);
+}
+
+.wf-status[data-status='unknown'] {
+  background: var(--wf-surface-subtle);
+  border-color: var(--wf-app-border-strong);
+  color: var(--wf-app-text-muted);
+}
+
+.wf-app-theme .bg-white {
+  background-color: var(--wf-app-surface);
+}
+
+.wf-app-theme .bg-slate-50 {
+  background-color: var(--wf-app-surface-muted);
+}
+
+.wf-app-theme .border-slate-200,
+.wf-app-theme .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--wf-app-border);
+}
+
+.wf-app-theme .border-slate-300 {
+  border-color: var(--wf-app-border-strong);
+}
+
+.wf-app-theme .text-slate-950,
+.wf-app-theme .text-slate-900,
+.wf-app-theme .text-slate-800,
+.wf-app-theme .text-gray-900,
+.wf-app-theme .text-gray-800 {
+  color: var(--wf-app-text);
+}
+
+.wf-app-theme .text-slate-700,
+.wf-app-theme .text-slate-600,
+.wf-app-theme .text-slate-500,
+.wf-app-theme .text-gray-700,
+.wf-app-theme .text-gray-600,
+.wf-app-theme .text-gray-500 {
+  color: var(--wf-app-text-muted);
+}
+
+.wf-app-theme .bg-slate-200,
+.wf-app-theme .bg-gray-200 {
+  background-color: var(--wf-hover-subtle);
+}
+
+.wf-app-theme .bg-slate-900,
+.wf-app-theme .bg-slate-950,
+.wf-app-theme .bg-gray-900 {
+  background-color: var(--wf-app-surface-strong);
+}
+
+.wf-app-theme .border-slate-100,
+.wf-app-theme .border-slate-400,
+.wf-app-theme .border-gray-100,
+.wf-app-theme .border-gray-400 {
+  border-color: var(--wf-app-border);
+}
+
+.wf-app-theme .hover\:bg-slate-100:hover,
+.wf-app-theme .hover\:bg-gray-100:hover {
+  background-color: var(--wf-hover-subtle);
+}
+
+.wf-app-theme .hover\:bg-slate-800:hover,
+.wf-app-theme .hover\:bg-slate-900:hover {
+  background-color: var(--wf-app-surface-strong-hover);
+}
+
+.wf-app-theme .hover\:bg-white:hover {
+  background-color: var(--wf-app-surface);
+}
+
+.wf-app-theme .hover\:text-slate-900:hover,
+.wf-app-theme .hover\:text-gray-900:hover {
+  color: var(--wf-app-text);
+}
+
+.wf-app-theme .hover\:bg-slate-50:hover,
+.wf-app-theme .hover\:bg-gray-50:hover {
+  background-color: var(--wf-hover-muted);
+}
+
+.wf-app-theme .bg-slate-100,
+.wf-app-theme .bg-gray-100,
+.wf-app-theme .bg-gray-50 {
+  background-color: var(--wf-surface-subtle);
+}
+
+.wf-app-theme .text-slate-400,
+.wf-app-theme .text-slate-300,
+.wf-app-theme .text-gray-400,
+.wf-app-theme .text-gray-300 {
+  color: var(--wf-app-text-dim);
+}
+
+.wf-app-theme .border-gray-200,
+.wf-app-theme .border-gray-300 {
+  border-color: var(--wf-app-border);
+}
+
+.wf-app-theme .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--wf-app-border);
+}
+
+.wf-app-theme .text-blue-600,
+.wf-app-theme .text-blue-500,
+.wf-app-theme .hover\:text-blue-800:hover,
+.wf-app-theme .text-indigo-600,
+.wf-app-theme .hover\:text-indigo-800:hover {
+  color: var(--wf-accent);
+}
+
+.wf-app-theme .border-blue-600,
+.wf-app-theme .border-blue-300,
+.wf-app-theme .focus\:border-blue-500:focus,
+.wf-app-theme .border-indigo-300 {
+  border-color: var(--wf-accent);
+}
+
+.wf-app-theme .focus\:ring-blue-500:focus,
+.wf-app-theme .focus\:ring-indigo-500:focus {
+  --tw-ring-color: var(--wf-primary-ring);
+}
+
+.wf-app-theme .from-blue-600,
+.wf-app-theme .from-blue-700,
+.wf-app-theme .from-indigo-600,
+.wf-app-theme .from-indigo-700 {
+  --tw-gradient-from: var(--wf-primary-bg) var(--tw-gradient-from-position);
+}
+
+.wf-app-theme .to-indigo-600,
+.wf-app-theme .to-indigo-700,
+.wf-app-theme .to-blue-700 {
+  --tw-gradient-to: var(--wf-accent-strong) var(--tw-gradient-to-position);
+}
+
+.wf-app-theme .bg-gradient-to-r.from-blue-600.to-indigo-600,
+.wf-app-theme .bg-gradient-to-r.from-blue-700.to-indigo-700,
+.wf-app-theme .bg-gradient-to-r.from-indigo-600.to-blue-700 {
+  background-image: linear-gradient(to right, var(--wf-primary-bg) 0%, var(--wf-accent-strong) 100%);
+}
+
+.wf-app-theme .bg-blue-50,
+.wf-app-theme .bg-indigo-50,
+.wf-app-theme .hover\:bg-blue-50:hover {
+  background-color: var(--wf-primary-soft-bg);
+}
+
+.wf-app-theme .bg-blue-500 {
+  background-color: var(--wf-accent);
+}
+
+.wf-app-theme .text-blue-700,
+.wf-app-theme .text-blue-800,
+.wf-app-theme .text-indigo-700,
+.wf-app-theme .text-indigo-800 {
+  color: var(--wf-primary-soft-text);
+}
+
+.wf-app-theme .border-blue-200,
+.wf-app-theme .border-indigo-200 {
+  border-color: var(--wf-primary-soft-border);
+}
+
+.wf-app-theme .shadow-blue-500\/30 {
+  --tw-shadow-color: rgba(99, 102, 241, 0.45);
+}
+
+.wf-app-theme .bg-white.rounded-xl {
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.wf-app-theme .bg-white.rounded-xl:hover {
+  box-shadow: var(--wf-shadow-md);
+  border-color: var(--wf-app-border-strong);
+}
+
+/* Inputs, selects, textareas — Tailwind defaults assume light canvas */
+.wf-app-theme input,
+.wf-app-theme textarea,
+.wf-app-theme select {
+  background-color: var(--wf-app-surface-muted);
+  color: var(--wf-app-text);
+  border-color: var(--wf-app-border);
+}
+
+.wf-app-theme input::placeholder,
+.wf-app-theme textarea::placeholder {
+  color: var(--wf-app-placeholder);
+}
+
+.wf-app-theme input:focus,
+.wf-app-theme textarea:focus,
+.wf-app-theme select:focus {
+  border-color: var(--wf-accent-strong);
+  outline: none;
+}
+
+/* ── Button system — dark-mode indigo with glow + inner highlight ── */
+.wf-button-primary {
+  background: var(--wf-accent);
+  color: #fff;
+  border: 1px solid transparent;
+  box-shadow:
+    0 8px 22px rgba(99, 102, 241, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.wf-button-primary:hover:not(:disabled) {
+  background: var(--wf-accent-strong);
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 28px rgba(99, 102, 241, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.wf-button-primary:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow:
+    0 4px 12px rgba(99, 102, 241, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.wf-button-secondary {
+  background: var(--wf-hover-muted);
+  color: var(--wf-app-text);
+  border: 1px solid var(--wf-app-border-strong);
+}
+.wf-button-secondary:hover:not(:disabled) {
+  background: var(--wf-hover-subtle);
+  border-color: var(--wf-app-border-strong);
+}
+
+.wf-button-ghost {
+  background: transparent;
+  color: var(--wf-app-text-muted);
+  border: 1px solid transparent;
+}
+.wf-button-ghost:hover:not(:disabled) {
+  color: var(--wf-app-text);
+  background: var(--wf-hover-muted);
+}
+
+.wf-button-danger {
+  background: var(--wf-danger-bg);
+  color: var(--wf-danger-text);
+  border: 1px solid var(--wf-danger-border);
+}
+.wf-button-danger:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.2);
+  border-color: #f87171;
+}
+
+/* Cascade: upgrade raw Tailwind indigo/blue primary buttons across the codebase */
+.wf-app-theme button.bg-indigo-600,
+.wf-app-theme button.bg-indigo-500,
+.wf-app-theme button.bg-blue-600,
+.wf-app-theme a.bg-indigo-600,
+.wf-app-theme a.bg-blue-600 {
+  background-color: var(--wf-accent) !important;
+  box-shadow:
+    0 8px 22px rgba(99, 102, 241, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: all 180ms ease;
+}
+.wf-app-theme button.bg-indigo-600:hover:not(:disabled),
+.wf-app-theme button.bg-indigo-500:hover:not(:disabled),
+.wf-app-theme button.bg-blue-600:hover:not(:disabled),
+.wf-app-theme a.bg-indigo-600:hover,
+.wf-app-theme a.bg-blue-600:hover {
+  background-color: var(--wf-accent-strong) !important;
+  transform: translateY(-1px);
+}
+
+/* AI Assistant page — elevated card surfaces + action shell tints */
+.wf-app-theme .wf-action-shell {
+  background: var(--wf-app-surface);
+  color: var(--wf-app-text);
+  border-color: var(--wf-app-border-strong);
+}
+.wf-app-theme .wf-action-shell-indigo {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.14), rgba(99, 102, 241, 0.04));
+  border-color: rgba(129, 140, 248, 0.35);
+}
+.wf-app-theme .wf-action-shell-amber {
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.12), rgba(250, 204, 21, 0.03));
+  border-color: rgba(250, 204, 21, 0.3);
+}
+.wf-app-theme .wf-action-shell-emerald {
+  background: linear-gradient(180deg, rgba(52, 211, 153, 0.12), rgba(52, 211, 153, 0.03));
+  border-color: rgba(52, 211, 153, 0.3);
+}
+.wf-app-theme .wf-action-shell-fuchsia {
+  background: linear-gradient(180deg, rgba(232, 121, 249, 0.12), rgba(232, 121, 249, 0.03));
+  border-color: rgba(232, 121, 249, 0.3);
+}
+.wf-app-theme .wf-action-shell-rose {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.13), rgba(244, 63, 94, 0.04));
+  border-color: rgba(251, 113, 133, 0.34);
+}
+
+/* Catch-all: Tailwind opacity modifiers + arbitrary light values that bypass class remaps */
+.wf-app-theme [class*="bg-white/"],
+.wf-app-theme [class*="bg-slate-50/"],
+.wf-app-theme [class*="bg-slate-100/"] {
+  background-color: var(--wf-app-surface) !important;
+}
+.wf-app-theme [class*="border-white/"] {
+  border-color: var(--wf-app-border) !important;
+}
+.wf-app-theme [class*="ring-slate-"] {
+  --tw-ring-color: var(--wf-app-border-strong);
+}
+
+/* Arbitrary Tailwind values with hardcoded white/light hex — override to elevated dark surface */
+.wf-app-theme [class*="bg-[linear-gradient(180deg,#ffffff"],
+.wf-app-theme [class*="bg-[linear-gradient(135deg,#ffffff"] {
+  background: linear-gradient(180deg, var(--wf-app-surface), var(--wf-app-surface-muted)) !important;
+}
+
+/* @xyflow/react DAG — dark mode overrides */
+.wf-app-theme .react-flow {
+  background-color: var(--wf-dag-canvas);
+}
+.wf-app-theme .react-flow__background {
+  background-color: var(--wf-dag-canvas);
+}
+.wf-app-theme .react-flow__background-pattern circle,
+.wf-app-theme .react-flow__background-pattern line,
+.wf-app-theme .react-flow__background-pattern path {
+  stroke: var(--wf-dag-canvas-grid);
+  fill: var(--wf-dag-canvas-grid);
+}
+.wf-app-theme .react-flow__node {
+  background: var(--wf-dag-node-bg);
+  color: var(--wf-app-text);
+  border: 1px solid var(--wf-dag-node-border);
+  box-shadow: var(--wf-dag-node-shadow);
+  border-radius: 18px;
+}
+.wf-app-theme .react-flow__node:focus-visible {
+  border-color: var(--wf-accent-strong);
+  box-shadow: 0 0 0 2px var(--wf-primary-ring), var(--wf-dag-node-shadow);
+}
+.wf-app-theme .react-flow__node-default,
+.wf-app-theme .react-flow__node-input,
+.wf-app-theme .react-flow__node-output,
+.wf-app-theme .react-flow__node-group {
+  background: var(--wf-dag-node-bg);
+  color: var(--wf-app-text);
+}
+.wf-app-theme .react-flow__edge-path {
+  stroke: var(--wf-edge-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wf-app-theme .react-flow__edge.selected .react-flow__edge-path,
+.wf-app-theme .react-flow__edge:focus .react-flow__edge-path {
+  stroke: var(--wf-accent-strong);
+}
+.wf-app-theme .react-flow__arrowhead {
+  fill: var(--wf-edge-stroke);
+}
+.wf-app-theme .react-flow__handle {
+  background: var(--wf-accent);
+  border: 2px solid var(--wf-dag-node-bg);
+}
+.wf-app-theme .react-flow__controls {
+  background: var(--wf-dag-node-bg);
+  border: 1px solid var(--wf-app-border);
+  box-shadow: var(--wf-shadow-md);
+}
+.wf-app-theme .react-flow__controls-button {
+  background: var(--wf-dag-node-bg);
+  color: var(--wf-app-text);
+  border-bottom: 1px solid var(--wf-app-border);
+}
+.wf-app-theme .react-flow__controls-button:hover {
+  background: var(--wf-app-surface-muted);
+}
+.wf-app-theme .react-flow__minimap {
+  background: var(--wf-dag-node-bg);
+  border: 1px solid var(--wf-app-border);
+}
+.wf-app-theme .react-flow__minimap-mask {
+  fill: var(--wf-minimap-mask);
+}
+.wf-app-theme .react-flow__minimap-node {
+  fill: color-mix(in srgb, var(--wf-app-text) 25%, transparent);
+  stroke: color-mix(in srgb, var(--wf-app-text) 35%, transparent);
+}
+.wf-app-theme .react-flow__attribution {
+  background: transparent;
+  color: var(--wf-app-text-muted);
+}
+
+/* Scrollbars — dark context */
+.wf-app-theme ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.wf-app-theme ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.wf-app-theme ::-webkit-scrollbar-thumb {
+  background: var(--wf-scrollbar-thumb);
+  border-radius: 10px;
+}
+.wf-app-theme ::-webkit-scrollbar-thumb:hover {
+  background: var(--wf-scrollbar-thumb-hover);
+}
+
+@media (max-width: 1024px) {
+  .wf-app-main {
+    padding: 1rem;
+  }
+}

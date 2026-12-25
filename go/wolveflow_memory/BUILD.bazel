@@ -1,0 +1,61 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "wolveflow_memory",
+    srcs = [
+        "config.go",
+        "in_process.go",
+        "service.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/wolveflow_memory",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/logger",
+        "//go/common/secret",
+        "//go/common/server",
+        "//go/event_processor_delayed",
+        "//go/event_processor_memory",
+        "//go/model_memory",
+        "//go/processor_router",
+        "//go/ratelimit",
+        "//go/secret_manager",
+        "//go/state_engine",
+        "//go/triggers",
+        "//go/triggers/cron",
+        "//go/workflow_api",
+        "//proto/model",
+        "//proto/services",
+        "//proto/triggers",
+        "@com_github_gorilla_mux//:mux",
+        "@com_github_grpc_ecosystem_grpc_gateway_v2//runtime",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//metadata",
+        "@org_golang_google_protobuf//encoding/protojson",
+        "@org_uber_go_zap//:zap",
+    ],
+)
+
+go_test(
+    name = "wolveflow_memory_test",
+    srcs = [
+        "in_process_test.go",
+        "safehttp_bypass_test.go",
+        "secret_leak_test.go",
+        "service_test.go",
+    ],
+    embed = [":wolveflow_memory"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/server",
+        "//go/secret_manager",
+        "//go/triggers",
+        "//proto/model",
+        "//proto/services",
+        "//proto/triggers",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//types/known/structpb",
+    ],
+)

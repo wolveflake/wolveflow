@@ -1,0 +1,91 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package services;
+option go_package = "github.com/wolveflake/wolveflow/proto/services";
+
+import "proto/model/states.proto";
+import "google/api/annotations.proto";
+
+message GetEventStateRequest {
+  // event_id is the unique identifier for the event.
+  string event_id = 1;
+}
+
+message GetEventStateResponse {
+  // event_state is the state of the event.
+  model.EventState event_state = 1;
+}
+
+message GetEventRequest {
+  // event_id is the unique identifier for the event.
+  string event_id = 1;
+}
+
+message GetEventResponse {
+  // event is the event.
+  model.Event event = 1;
+}
+
+message StoreEventRequest {
+  // event is the event to store.
+  model.Event event = 1;
+
+  // publish_to_wal, when true, causes the durable store to publish the
+  // event_id to the durable event log so the consumer
+  // path (the durable dispatcher calls ExecuteEvent) picks it up and runs
+  // the associated step.
+  //
+  // Set this to true only when the stored event represents a new input that
+  // must trigger a step execution (i.e. from event_processor_memory's
+  // persistForWAL). Leave it false for output events produced by a
+  // completed step — those are durable-audit-only. Publishing output
+  // events causes the consumer to re-execute the step that just finished,
+  // producing an infinite loop.
+  bool publish_to_wal = 2;
+}
+
+message StoreEventResponse {
+}
+
+message StoreEventStateRequest {
+  // event_state is the event state to store.
+  model.EventState event_state = 1;
+}
+
+message StoreEventStateResponse {
+}
+
+service EventService {
+  // GetEventState returns the state of an event by event id.
+  rpc GetEventState(GetEventStateRequest) returns (GetEventStateResponse) {
+    option (google.api.http) = {
+      get: "/v1/events/{event_id}/state"
+    };
+  }
+
+  // GetEvent returns an event by event id.
+  rpc GetEvent(GetEventRequest) returns (GetEventResponse) {
+    option (google.api.http) = {
+      get: "/v1/events/{event_id}"
+    };
+  }
+
+  // StoreEvent stores an event.
+  rpc StoreEvent(StoreEventRequest) returns (StoreEventResponse) {
+    option (google.api.http) = {
+      put: "/v1/events/{event.event_id}"
+      body: "*"
+    };
+  }
+
+  // StoreEventState stores an event state.
+  rpc StoreEventState(StoreEventStateRequest) returns (StoreEventStateResponse) {
+    option (google.api.http) = {
+      put: "/v1/events/{event_state.event_id}/state"
+      body: "*"
+    };
+  }
+}

@@ -1,0 +1,28 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "server",
+    srcs = [
+        "ai_router_server.go",
+        "service.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/lambdas/ai_router/server",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/logger",
+        "//go/common/server",
+        "//go/lambdas/ai_router",
+        "@org_uber_go_zap//:zap",
+    ],
+)
+
+go_test(
+    name = "server_test",
+    srcs = ["service_test.go"],
+    embed = [":server"],
+    deps = [
+        "//go/lambdas/ai_router",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

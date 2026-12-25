@@ -1,0 +1,46 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "event_processor_delayed",
+    srcs = [
+        "delay.go",
+        "delayed_processor_server.go",
+        "service.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/event_processor_delayed",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/logger",
+        "//go/configs",
+        "//proto/model",
+        "//proto/services",
+        "@com_github_google_btree//:btree",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//metadata",
+        "@org_golang_google_grpc//status",
+        "@org_golang_google_protobuf//types/known/structpb",
+        "@org_uber_go_zap//:zap",
+    ],
+)
+
+go_test(
+    name = "event_processor_delayed_test",
+    srcs = [
+        "delay_test.go",
+        "delayed_processor_server_test.go",
+    ],
+    embed = [":event_processor_delayed"],
+    deps = [
+        "//go/configs",
+        "//proto/model",
+        "//proto/services",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//status",
+        "@org_golang_google_protobuf//types/known/structpb",
+    ],
+)

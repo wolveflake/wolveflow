@@ -1,0 +1,158 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package model;
+option go_package = "github.com/wolveflake/wolveflow/proto/model";
+
+import "proto/model/processor.proto";
+import "proto/model/tenant.proto";
+import "google/protobuf/struct.proto";
+
+// Branch names one conditional outcome produced by a branching step.
+message Branch {
+    string name = 1;
+    string description = 2;
+}
+
+// StepDependency is a typed inbound edge. With no branch names it is an
+// ordinary ALL-input dependency. With branch names it becomes active only when
+// step_id selects one of those outcomes.
+message StepDependency {
+    uint32 step_id = 1;
+    repeated string branches = 2;
+}
+
+// FailurePolicy controls what happens when a step's execution fails
+// permanently (lambda retries exhausted or an invalid lambda response).
+message FailurePolicy {
+    enum Action {
+        // Mark the step FAILED and fail the workflow (default).
+        FAILURE_ACTION_FAIL = 0;
+
+        // Mark the step SKIPPED. Downstream fan-in treats it as satisfied;
+        // input mappings referencing its output simply do not resolve.
+        FAILURE_ACTION_SKIP = 1;
+
+        // Complete the step with a synthesized output event whose "result"
+        // is default_output, so downstream mappings resolve normally.
+        FAILURE_ACTION_DEFAULT_OUTPUT = 2;
+    }
+
+    Action action = 1;
+
+    // Payload used as the step's result when action is
+    // FAILURE_ACTION_DEFAULT_OUTPUT.
+    google.protobuf.Struct default_output = 2;
+}
+
+// Step represents a single step in a workflow.
+message Step {
+    // unique identifier for the step.
+    uint32 id = 1;
+
+    // human-readable name for the step.
+    string name = 2;
+
+    // Legacy list of unconditional step dependencies. A step must use either
+    // inputs or dependencies, never both.
+    repeated uint32 inputs = 3;
+
+    // processor can be specified either by ID or by full configuration.
+    oneof processor_ref {
+        // processor_id references a processor defined in the config.
+        string processor_id = 4;
+
+        // processor is a full processor definition.
+        Processor processor = 5;
+    }
+
+    // Optional sub-workflow configuration for static sub-workflow triggering.
+    // When set, completion of this step will trigger a sub-workflow.
+    // If the step's processor (lambda) also returns a sub-workflow configuration,
+    // the lambda's configuration takes precedence over this static configuration.
+    oneof sub_workflow {
+        // workflow_cfg_id references an existing workflow configuration by ID.
+        string workflow_cfg_id = 6;
+
+        // workflow_cfg is a full inline workflow definition.
+        Workflow workflow_cfg = 7;
+    }
+
+    // Optional input mappings to extract fields from input step outputs
+    // into a dedicated input struct on the lambda request.
+    // Key is the destination field name (e.g. "channel"), value is the source
+    // path in "step_name.dot.path" format (e.g. "entry.channel").
+    map<string, string> input_mappings = 8;
+
+    // Typed inbound dependencies. Branch names bind an outcome from the source
+    // step to this target and are maintained by the graph editor.
+    repeated StepDependency dependencies = 9;
+
+    // Deprecated compatibility fallback for inline workflows. New AI Router
+    // branch catalogs belong in processor configuration_values.routes.
+    repeated Branch branches = 10;
+
+    // Optional policy applied when this step's execution fails permanently.
+    // Unset means FAILURE_ACTION_FAIL.
+    FailurePolicy on_failure = 11;
+
+    // Optional quorum fan-in: when > 0, this step activates as soon as
+    // min_ready_inputs of its inputs are finished (COMPLETED or SKIPPED)
+    // instead of waiting for all of them. Late-finishing inputs still run to
+    // completion; their outputs are simply not part of this step's payload.
+    // 0 (default) preserves ALL-inputs semantics. Not supported together
+    // with branch-gated dependencies.
+    uint32 min_ready_inputs = 12;
+}
+
+message Workflow {
+  // unique identifier for the workflow.
+  string id = 1;
+
+  // human-readable name for the workflow.
+  string name = 2;
+
+  string description = 3;
+
+  // list of steps in the workflow.
+  repeated Step steps = 4;
+
+  // List of step IDs used to produce the final workflow result.
+  // If empty, the step with the highest ID is considered the result step.
+  repeated uint32 result_step_ids = 5;
+
+  // Static workflow configuration - statically defined and may be shared across multiple workflow instances.
+  message Static {}
+
+  // Dynamic workflow configuration - defined at runtime and associated with a single workflow instance.
+  message Dynamic {
+    // The event_id that triggered creation of this dynamic workflow configuration.
+    // Used for tracking lineage and potential cleanup during TTL logic.
+    string event_id = 1;
+  }
+
+  // Type of workflow configuration - either static or dynamic.
+  oneof type {
+    Static static = 6;
+    Dynamic dynamic = 7;
+  }
+
+  // Tenant ownership information.
+  TenantInfo tenant = 8;
+
+  // Whether workflow state should be persisted to durable storage.
+  // Default false = in-memory only.
+  bool is_durable = 9;
+
+  // The team that owns this service, stamped at authoring time from the
+  // author's team membership. This is the CALLER identity for permission
+  // checks — at execution time there is no user session, so the check reads
+  // this field rather than resolving a membership.
+  //
+  // The service may call any processor in a domain its team owns; anything
+  // else requires a ProcessorGrant naming this team.
+  // Empty is treated as the "default" team.
+  string team = 10;
+}

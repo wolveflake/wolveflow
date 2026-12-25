@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "triggers",
+    srcs = [
+        "instagram.pb.go",
+        "slack.pb.go",
+        "snapchat.pb.go",
+        "telegram.pb.go",
+        "trigger.pb.go",
+        "trigger_service.pb.go",
+        "trigger_service.pb.gw.go",
+        "trigger_service_grpc.pb.go",
+        "whatsapp.pb.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/proto/triggers",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//proto/common",
+        "//proto/model",
+        "@com_github_grpc_ecosystem_grpc_gateway_v2//runtime",
+        "@com_github_grpc_ecosystem_grpc_gateway_v2//utilities",
+        "@org_golang_google_genproto_googleapis_api//annotations",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//grpclog",
+        "@org_golang_google_grpc//metadata",
+        "@org_golang_google_grpc//status",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+        "@org_golang_google_protobuf//runtime/protoimpl",
+        "@org_golang_google_protobuf//types/known/structpb",
+    ],
+)

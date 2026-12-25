@@ -1,0 +1,7 @@
+{
+  "processor": {
+    "id": "open-ticket",
+    "documentation": "Opens a ticket for a routed request. Input: customer, message, queue, reason. Returns ticket_id, queue, customer, message, routing_reason.",
+    "http": { "lambdas": [{ "url": "http://127.0.0.1:9098/ticket" }], "max_retries": 2 }
+  }
+}

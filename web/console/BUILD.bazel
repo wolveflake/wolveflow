@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+# gazelle:ignore
+go_library(
+    name = "console",
+    srcs = ["embed.go"],
+    embedsrcs = glob(
+        ["dist/**"],
+        allow_empty = True,
+    ),
+    importpath = "github.com/wolveflake/wolveflow/web/console",
+    visibility = ["//visibility:public"],
+    deps = ["//go/common/web"],
+)

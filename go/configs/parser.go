@@ -1,0 +1,16 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+package configs
+
+import (
+	"google.golang.org/protobuf/encoding/protojson"
+
+	configs_pb "github.com/wolveflake/wolveflow/proto/configs"
+)
+
+func ParseConfigsJson(jsonBytes []byte) (*configs_pb.Config, error) {
+	cfg := &configs_pb.Config{}
+	err := protojson.Unmarshal(jsonBytes, cfg)
+	return cfg, err
+}

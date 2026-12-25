@@ -1,0 +1,30 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "ai_router",
+    srcs = [
+        "ai_router_sender.go",
+        "provider_anthropic.go",
+        "provider_mock.go",
+        "provider_openai.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/lambdas/ai_router",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@com_github_anthropics_anthropic_sdk_go//:anthropic-sdk-go",
+        "@com_github_anthropics_anthropic_sdk_go//option",
+    ],
+)
+
+go_test(
+    name = "ai_router_test",
+    srcs = [
+        "ai_router_sender_test.go",
+        "provider_mock_test.go",
+    ],
+    embed = [":ai_router"],
+    deps = [
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)
