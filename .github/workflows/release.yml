@@ -43,7 +43,7 @@ jobs:
 
   smoke-macos:
     name: Smoke test (darwin/arm64)
-    runs-on: macos-14
+    runs-on: macos-15
     needs: build
     steps:
       - uses: actions/checkout@v4
