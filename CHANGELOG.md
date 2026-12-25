@@ -4,6 +4,10 @@ All notable changes to Wolveflow are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-25
+
+The first release of the local runtime.
+
 ### Added
 
 - The local runtime, `wolveflow serve`: one process with the `/v1` HTTP API, a web console, an MCP endpoint for agents and the workflow engine, with all state in memory.
@@ -15,4 +19,7 @@ All notable changes to Wolveflow are recorded here. The format follows [Keep a C
 
 ### Changed
 
-- The repository root is now the full `wolveflow` binary. The client commands of earlier versions are unchanged and run alongside `wolveflow serve`.
+- The repository root is now the full `wolveflow` binary. The client commands from before this release (`add`, `chain`, `run`, `trace`, `ls`, `apply`, `login`, `whoami`, `logout`) are unchanged and run alongside `wolveflow serve`.
+
+[Unreleased]: https://github.com/wolveflake/wolveflow/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/wolveflake/wolveflow/releases/tag/v0.1.0
