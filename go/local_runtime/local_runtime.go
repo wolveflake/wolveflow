@@ -58,7 +58,7 @@ var serveFlags = flag.NewFlagSet("wolveflow serve", flag.ContinueOnError)
 var (
 	grpcPort = serveFlags.Int("grpc-port", 8090, "gRPC server port")
 	httpPort = serveFlags.Int("http-port", 8080, "HTTP server port")
-	host     = serveFlags.String("host", "127.0.0.1", "Interface to listen on. Use 0.0.0.0 to accept connections from other machines or inside a container")
+	host     = serveFlags.String("host", "127.0.0.1", "HTTP and gRPC listen interface. Every client that can reach either listener has owner access.")
 
 	allowLocalNetwork = serveFlags.Bool("allow-local-network", false, "Let processors and integrations call localhost and private-network addresses (e.g. an API you are developing on localhost:3000)")
 

@@ -29,6 +29,8 @@ run 4bdb6839-…: COMPLETED
     reply         -> This is a known issue (INC-311): The dashboard fails to load for some workspaces since 09:40 UTC. We'll update you when it's fixed.
 ```
 
+Each invocation rotates the signing key for the demo support webhook. Run one copy at a time against a given runtime.
+
 Open http://127.0.0.1:8080/ to see these runs and their step graphs.
 
 Send your own messages with `examples/triage/run.sh "My login keeps failing" "Can I talk to someone?"`. A message that fits neither desk goes to `continue` and gets a ticket in the general queue.

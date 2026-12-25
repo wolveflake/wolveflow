@@ -92,9 +92,9 @@ A plaintext secret written inline (`{"text": "..."}`) on a processor, a workflow
 
 There is no authentication, so the runtime relies on who can reach it:
 
-- It listens on loopback only. `--host 0.0.0.0` logs a warning, because anyone who can reach the port then has owner access.
+- It listens on loopback only. `--host 0.0.0.0` logs a warning, because anyone who can reach either the HTTP or gRPC port then has owner access. To receive an external webhook, keep both listeners private and configure the proxy to forward only the exact webhook route.
 - Browser pages cannot drive it. Cross-origin writes are rejected, and so are requests that reach a loopback address with a non-loopback `Host` header (DNS rebinding). Agents, SDKs and curl don't send browser headers and are unaffected.
-- `/v1/hooks/` and `/v1/webhooks/` skip the `Host` check so tunnels such as ngrok work. Cross-origin browser writes to them are still rejected. A webhook trigger checks the sender's signature only when it has a secret configured, so set a secret before exposing a trigger through a tunnel.
+- `/v1/hooks/` and `/v1/webhooks/` skip the `Host` check so tunnels such as ngrok work. Cross-origin browser writes to them are still rejected. Webhook deliveries require a configured secret. Provider verification challenges are handled separately.
 
 ## Useful flags
 

@@ -6,7 +6,7 @@
     "webhook_config": {
       "webhook_type": "generic",
       "url_path": "/support",
-      "secret": { "text": "local-demo-secret" }
+      "secret": { "k8s_secret_ref": { "name": "triage-demo", "key": "webhook_key" } }
     },
     "workflow_cfg_id": "support-triage"
   }
