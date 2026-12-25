@@ -1,0 +1,21 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package configs;
+option go_package = "github.com/wolveflake/wolveflow/proto/configs";
+
+import "proto/model/workflow.proto";
+import "proto/model/processor.proto";
+import "proto/triggers/trigger.proto";
+
+message Config {
+    repeated model.Workflow workflows = 1;
+
+    // processors that can be referenced by ID in workflow steps.
+    repeated model.Processor processors = 2;
+
+    // triggers that start workflows (cron, webhook, Slack, etc.).
+    repeated triggers.Trigger triggers = 3;
+}

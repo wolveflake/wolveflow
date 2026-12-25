@@ -1,0 +1,148 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package services;
+option go_package = "github.com/wolveflake/wolveflow/proto/services";
+
+import "proto/model/states.proto";
+import "google/api/annotations.proto";
+
+message GetWorkflowStateRequest {
+  // workflow_id is the unique identifier for the workflow.
+  string workflow_id = 1;
+}
+
+message GetWorkflowStateResponse {
+  // workflow_state is the workflow state.
+  model.WorkflowState workflow_state = 1;
+}
+
+message SetWorkflowStateRequest {
+  // workflow_state is the workflow state to set.
+  model.WorkflowState workflow_state = 1;
+
+  // intermediate indicates if this is an intermediate state.
+  bool intermediate = 2;
+}
+
+message SetWorkflowStateResponse {
+}
+
+message HandleEventStateUpdateRequest {
+  // event_state is the event state update to handle.
+  // The workflow is identified via event_state.workflow_id.
+  model.EventState event_state = 1;
+}
+
+message HandleEventStateUpdateResponse {
+}
+
+message HandleSubWorkflowStateUpdateRequest {
+  // sub_workflow_state is the sub-workflow state update to handle.
+  // The parent workflow is identified via sub_workflow_state.parent_workflow_id.
+  model.WorkflowState sub_workflow_state = 1;
+}
+
+message HandleSubWorkflowStateUpdateResponse {
+}
+
+message PauseWorkflowRequest {
+  // workflow_id is the unique identifier for the workflow to pause.
+  string workflow_id = 1;
+
+  // reason is an optional description of why the workflow is being paused.
+  string reason = 2;
+
+  // cancel_processing when true will cancel any events currently being processed
+  // by calling EventProcessor.CancelProcessing for each active event.
+  bool cancel_processing = 3;
+}
+
+message PauseWorkflowResponse {
+  // workflow_state is the updated workflow state after pausing.
+  model.WorkflowState workflow_state = 1;
+}
+
+message ResumeWorkflowRequest {
+  // workflow_id is the unique identifier for the workflow to resume.
+  string workflow_id = 1;
+}
+
+message ResumeWorkflowResponse {
+  // workflow_state is the updated workflow state after resuming.
+  model.WorkflowState workflow_state = 1;
+}
+
+message ListWorkflowStatesRequest {
+  int32 page_size = 1;    // max results per page (default 20, max 100)
+  string page_token = 2;  // opaque cursor from previous response
+}
+
+message ListWorkflowStatesResponse {
+  repeated model.WorkflowState workflow_states = 1;
+  string next_page_token = 2;  // empty = no more pages
+}
+
+// WorkflowStateService provides CRUD operations for workflow state.
+service WorkflowStateService {
+  // GetWorkflowState returns a workflow state by workflow id.
+  rpc GetWorkflowState(GetWorkflowStateRequest) returns (GetWorkflowStateResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/state/{workflow_id}"
+    };
+  }
+
+  // ListWorkflowStates returns all workflow states.
+  rpc ListWorkflowStates(ListWorkflowStatesRequest) returns (ListWorkflowStatesResponse) {
+    option (google.api.http) = {
+      get: "/v1/workflow/states"
+    };
+  }
+
+  // SetWorkflowState sets a workflow state.
+  rpc SetWorkflowState(SetWorkflowStateRequest) returns (SetWorkflowStateResponse) {
+    option (google.api.http) = {
+      put: "/v1/workflow/state/{workflow_state.workflow_id}"
+      body: "*"
+    };
+  }
+}
+
+// StateEngineService handles workflow state transitions and updates.
+service StateEngineService {
+  // HandleEventStateUpdate handles an event state update for a workflow.
+  rpc HandleEventStateUpdate(HandleEventStateUpdateRequest) returns (HandleEventStateUpdateResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/state/{event_state.workflow_id}/event"
+      body: "*"
+    };
+  }
+
+  // HandleSubWorkflowStateUpdate handles a sub-workflow state update for a parent workflow.
+  rpc HandleSubWorkflowStateUpdate(HandleSubWorkflowStateUpdateRequest) returns (HandleSubWorkflowStateUpdateResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/state/{sub_workflow_state.parent_workflow_id}/subworkflow"
+      body: "*"
+    };
+  }
+
+  // PauseWorkflow pauses an in-progress workflow.
+  // In-progress steps and sub-workflows continue to completion, but no new steps are activated.
+  rpc PauseWorkflow(PauseWorkflowRequest) returns (PauseWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/state/{workflow_id}/pause"
+      body: "*"
+    };
+  }
+
+  // ResumeWorkflow resumes a paused workflow.
+  // Activates any steps that were waiting to be started when the workflow was paused.
+  rpc ResumeWorkflow(ResumeWorkflowRequest) returns (ResumeWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/workflow/state/{workflow_id}/resume"
+      body: "*"
+    };
+  }
+}

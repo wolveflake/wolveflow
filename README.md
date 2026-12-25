@@ -1,101 +1,57 @@
-# wolveflow
+# Wolveflow
 
-The command-line client for [Wolveflake](https://wolveflake.io). Register an HTTP endpoint as a capability, chain capabilities into a service, run it, and read each step's output.
+Wolveflow composes HTTP endpoints and AI into services, runs them, and shows every step's input and output. This repository is the open-source local runtime: one binary, one process, no database and no account. Run state is kept in memory and is lost when the process exits.
 
-```
-$ wolveflow add https://acme.dev/verify --name verify_user
-✓ capability 'verify_user' registered -> https://acme.dev/verify
-
-$ wolveflow add https://acme.dev/refunds --name create_refund
-✓ capability 'create_refund' registered -> https://acme.dev/refunds
-
-$ wolveflow chain refund verify_user create_refund --map create_refund.order=entry.order
-✓ service 'refund' saved (verify_user -> create_refund)
-
-$ wolveflow run refund order=A-1042
-✓ run 8ee9444a-1c2f-4a0e-9d3b-5f6a7b8c9d0e COMPLETED
-  verify_user    COMPLETED  -> {"verified":true}
-  create_refund  COMPLETED  -> {"refund_id":"rf_2031"}
-```
-
-This client was called `wolve` until December 2026. Old settings keep working: each `WOLVEFLOW_*` variable falls back to its `WOLVE_*` name, and a sign-in saved by `wolve` is still used.
+`wolveflow serve` runs the runtime: the HTTP API, a web console, an MCP endpoint for agents, and the workflow engine. The binary's other commands are a client for that runtime or for the hosted Wolveflake service.
 
 ## Install
 
-With Go 1.22 or later:
+With Go 1.25 or later:
 
 ```sh
 go install github.com/wolveflake/wolveflow@latest
 ```
 
-Or download a binary for macOS, Linux or Windows from [Releases](https://github.com/wolveflake/wolveflow/releases).
+Or download a release archive from the Releases page.
 
-## Sign in
-
-```sh
-wolveflow login     # opens your browser
-wolveflow whoami    # shows the user and organization your commands run as
-```
-
-`wolveflow login` is an OAuth sign-in (authorization code with PKCE). The token is saved in `credentials.json` under your user config directory, readable only by you, and refreshed automatically. `wolveflow logout` removes it.
-
-For scripts and CI, set `WOLVEFLOW_API_KEY` to an organization API key instead. It takes precedence over a saved sign-in.
-
-## What a capability is
-
-A capability is any HTTP endpoint that accepts a JSON `POST` and returns a JSON object. For each step, Wolveflake sends:
-
-```json
-{
-  "inputs": { "verify_user": { "verified": true } },
-  "input":  { "order": "A-1042" }
-}
-```
-
-- `inputs` holds the output of every upstream step, keyed by step name. The run's own input is `entry`.
-- `input` holds the fields you picked with `--map STEP.FIELD=SOURCE.PATH`.
-
-Whatever JSON object the endpoint returns becomes that step's output. The endpoint must be reachable from the Wolveflake service, so an endpoint on your laptop needs a tunnel.
-
-## Commands
-
-| Command | What it does |
-|---|---|
-| `wolveflow add <url> [--name NAME] [--retries N] [--doc TEXT]` | Register an endpoint as a capability. Running it again updates it. |
-| `wolveflow chain <service> <capability>... [--map STEP.FIELD=SOURCE.PATH]` | Save a service that runs the capabilities in order. |
-| `wolveflow run <service> [key=value ...] [--input JSON\|@file] [--no-wait] [--timeout 60s]` | Run a service and print each step's output. Exits non-zero if the run does not complete. |
-| `wolveflow trace <run-id>` | Print each step's status and output for a run. |
-| `wolveflow ls` | List services and capabilities. |
-| `wolveflow apply <file.json>...` | Save definitions written in the API's JSON format (`{"processor": ...}` or `{"workflow_cfg": ...}`). |
-| `wolveflow login`, `wolveflow whoami`, `wolveflow logout` | Manage your sign-in. |
-
-`key=value` inputs keep their JSON type when the value parses as JSON (`count=3`, `tags=["a","b"]`); anything else is a string.
-
-## Using another server
-
-`wolveflow` talks to `https://wolveflake.io`. To point it somewhere else, such as a local runtime, set `WOLVEFLOW_URL` or pass `--url` before the command:
+## Start
 
 ```sh
-WOLVEFLOW_URL=http://127.0.0.1:8080 wolveflow ls
+wolveflow serve --allow-local-network
 ```
 
-A local runtime needs no sign-in.
+Then open http://127.0.0.1:8080/. `--allow-local-network` lets workflows call endpoints on your machine, which both examples use. Leave it off when you don't need it.
 
-`wolveflow serve`, the local runtime, is not part of this build yet.
-
-## Known limits
-
-- A step whose endpoint cannot be reached shows `FAILED` with no output; the API does not report the reason yet.
-- `wolveflow chain` builds a straight line of steps. Branches, parallel steps and sub-workflows need `wolveflow apply` with a JSON definition.
-
-## Development
+In a second terminal:
 
 ```sh
-go test ./...
+examples/quickstart/run.sh "hello wolveflow"   # two HTTP endpoints chained into a service
+examples/triage/run.sh                         # webhook, AI Router, two desk sub-workflows
 ```
 
-The CLI uses only the Go standard library. Tests run against an in-process fake of the API and the sign-in server.
+The triage example routes with a mock AI Router, so it needs no API key. With `ANTHROPIC_API_KEY` set, `examples/triage/run.sh --real` routes with Claude instead. The examples need `curl`, `python3` and `openssl`.
+
+## From the terminal or an agent
+
+```sh
+wolveflow ls                 # services and capabilities
+wolveflow trace <run-id>     # each step's status and output
+claude mcp add --transport http wolveflow http://127.0.0.1:8080/mcp
+```
+
+Run `wolveflow help` for all commands and `wolveflow serve --help` for the runtime's flags. [`docs/local-runtime.md`](docs/local-runtime.md) covers what the runtime serves, its security model and its limits.
+
+## Build from source
+
+Both build systems work on the same sources.
+
+```sh
+go build -o wolveflow .          # Go toolchain only
+bazel build //:wolveflow         # Bazel
+```
+
+Generated protobuf code (`proto/**/*.pb.go`) and the built web console (`web/console/dist`) are committed, so neither build needs protoc or Node.js. To change them, see [CONTRIBUTING.md](CONTRIBUTING.md). To change the console, run `npm ci && npm run build` in `web/` and commit `web/console/dist` with your change.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache License 2.0; see [LICENSE](LICENSE). Third-party notices are in [NOTICE](NOTICE) and [`licenses/`](licenses/).

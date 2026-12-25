@@ -1,0 +1,41 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "auth",
+    srcs = [
+        "directory.go",
+        "fixed_identity.go",
+        "http_test_helper.go",
+        "identity.go",
+        "roles.go",
+        "team_roles.go",
+        "tenant.go",
+        "test_helper.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/common/auth",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//proto/model",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//metadata",
+        "@org_golang_google_grpc//status",
+    ],
+)
+
+go_test(
+    name = "auth_test",
+    srcs = [
+        "directory_test.go",
+        "fixed_identity_test.go",
+        "identity_test.go",
+        "tenant_test.go",
+    ],
+    embed = [":auth"],
+    deps = [
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//metadata",
+    ],
+)

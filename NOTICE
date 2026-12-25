@@ -1,0 +1,13 @@
+Wolveflow
+Copyright 2023-2026 wolveflake LLC
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party software under its own licenses:
+
+  licenses/go.txt   the Go modules linked into the wolveflow binary, and the
+                    Go standard library
+  licenses/npm.txt  the npm packages in the web console the binary embeds
+
+Each entry there gives the component, its version, its license and the full
+text of its LICENSE and NOTICE files.

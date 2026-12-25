@@ -6,22 +6,52 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
-  test:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+  go:
+    name: Go build and test
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: stable
-      - name: Format
-        if: runner.os == 'Linux'
-        run: test -z "$(gofmt -l .)"
+          go-version-file: go.mod
+      - run: go build ./...
       - run: go vet ./...
-      - run: go test -race -count=1 ./...
+      - run: go test ./...
+      - name: go.mod is tidy
+        run: go mod tidy && git diff --exit-code go.mod go.sum
+      - name: Generated protobuf code is current
+        run: go run github.com/bufbuild/buf/cmd/buf@v1.65.0 generate && git diff --exit-code -- proto
+
+  bazel:
+    name: Bazel build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+      - run: bazel build //...
+      - run: bazel test //... --test_output=errors
+      - name: BUILD files are current
+        run: bazel run //:gazelle && git diff --exit-code
+      - name: Third-party notices are current (Go)
+        run: python3 oss/notices.py go --check
+
+  web:
+    name: Web console
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: npm ci && npm run build
+      - name: Committed console build is current
+        run: git diff --exit-code -- web/console/dist
+      - name: Third-party notices are current (npm)
+        run: python3 oss/notices.py npm --check

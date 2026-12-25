@@ -1,0 +1,49 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "workflow_api",
+    srcs = [
+        "routing_store.go",
+        "server.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/workflow_api",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/logger",
+        "//go/common/metrics",
+        "//go/configs",
+        "//proto/model",
+        "//proto/services",
+        "@io_opentelemetry_go_otel_trace//:trace",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//status",
+        "@org_golang_google_protobuf//types/known/structpb",
+        "@org_uber_go_zap//:zap",
+    ],
+)
+
+go_test(
+    name = "workflow_api_test",
+    srcs = [
+        "routing_store_test.go",
+        "safehttp_bypass_test.go",
+        "server_test.go",
+    ],
+    embed = [":workflow_api"],
+    deps = [
+        "//go/common/auth",
+        "//go/model_memory",
+        "//proto/model",
+        "//proto/services",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//metadata",
+        "@org_golang_google_grpc//status",
+        "@org_golang_google_protobuf//types/known/structpb",
+    ],
+)

@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "cron",
+    srcs = ["scheduler.go"],
+    importpath = "github.com/wolveflake/wolveflow/go/triggers/cron",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/logger",
+        "//proto/triggers",
+        "@com_github_robfig_cron_v3//:cron",
+        "@org_uber_go_zap//:zap",
+    ],
+)
+
+go_test(
+    name = "cron_test",
+    srcs = ["scheduler_test.go"],
+    embed = [":cron"],
+    deps = [
+        "//proto/triggers",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

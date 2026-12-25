@@ -1,0 +1,15 @@
+{
+  "processor": {
+    "id": "triage-router",
+    "documentation": "Routes a support request to the billing or technical desk. provider \"mock\" decides by matching words against the route descriptions, with no model or API key; run.sh --real switches it to Anthropic.",
+    "integration": { "integration": "ai_router", "operation": "route" },
+    "configuration_values": {
+      "provider": "mock",
+      "instruction": "You triage customer support requests. The prompt is the customer's message. In reason, write one short sentence a support agent can read.",
+      "routes": [
+        { "name": "billing", "description": "Charges, invoices, refunds, payment methods, pricing and plan changes." },
+        { "name": "technical", "description": "Errors, crashes, outages, login problems, or a dashboard or feature that stopped working." }
+      ]
+    }
+  }
+}

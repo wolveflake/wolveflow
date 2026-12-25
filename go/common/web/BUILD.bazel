@@ -1,0 +1,32 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "web",
+    srcs = [
+        "cors.go",
+        "localguard.go",
+        "static.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/common/web",
+    visibility = ["//visibility:public"],
+    deps = ["@com_github_gorilla_mux//:mux"],
+)
+
+go_test(
+    name = "web_test",
+    srcs = [
+        "localguard_test.go",
+        "static_test.go",
+    ],
+    data = glob(["testdata/**"]),
+    embed = [":web"],
+    embedsrcs = [
+        "testdata/dist/assets/app.css",
+        "testdata/dist/docs/guide.md",
+        "testdata/dist/index.html",
+    ],
+    deps = [
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

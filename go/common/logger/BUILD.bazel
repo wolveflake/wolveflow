@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "logger",
+    srcs = [
+        "context.go",
+        "log.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/common/logger",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@io_opentelemetry_go_otel_trace//:trace",
+        "@org_uber_go_zap//:zap",
+        "@org_uber_go_zap//zapcore",
+    ],
+)

@@ -1,0 +1,60 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "event_processor_memory",
+    srcs = [
+        "event_processor_server.go",
+        "lambda_caller.go",
+        "service.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/event_processor_memory",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/logger",
+        "//go/common/metrics",
+        "//go/common/safehttp",
+        "//go/common/secret",
+        "//go/common/server",
+        "//go/configs",
+        "//go/integrations",
+        "//proto/model",
+        "//proto/services",
+        "@com_github_gorilla_mux//:mux",
+        "@com_github_grpc_ecosystem_grpc_gateway_v2//runtime",
+        "@io_opentelemetry_go_otel//:otel",
+        "@io_opentelemetry_go_otel//attribute",
+        "@io_opentelemetry_go_otel//codes",
+        "@io_opentelemetry_go_otel_trace//:trace",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//metadata",
+        "@org_golang_google_grpc//status",
+        "@org_golang_google_protobuf//encoding/protojson",
+        "@org_golang_google_protobuf//types/known/structpb",
+        "@org_uber_go_zap//:zap",
+    ],
+)
+
+go_test(
+    name = "event_processor_memory_test",
+    srcs = [
+        "branch_test.go",
+        "durability_split_test.go",
+        "event_processor_server_test.go",
+    ],
+    embed = [":event_processor_memory"],
+    deps = [
+        "//go/configs",
+        "//proto/model",
+        "//proto/services",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//status",
+        "@org_golang_google_protobuf//types/known/structpb",
+    ],
+)

@@ -1,0 +1,55 @@
+{
+  "workflow_cfg": {
+    "id": "support-triage",
+    "name": "support-triage",
+    "description": "Routes a support request with the AI Router, opens a ticket, and hands it to the billing or technical desk.",
+    "steps": [
+      {
+        "id": 1,
+        "name": "classify",
+        "inputs": [0],
+        "processor_id": "triage-router",
+        "input_mappings": { "prompt": "entry.message", "customer": "entry.customer" }
+      },
+      {
+        "id": 2,
+        "name": "billing_desk",
+        "dependencies": [{ "step_id": 1, "branches": ["billing"] }],
+        "processor_id": "open-ticket",
+        "input_mappings": {
+          "customer": "classify.result.input.customer",
+          "message": "classify.result.input.prompt",
+          "queue": "classify.result.route",
+          "reason": "classify.result.reason"
+        },
+        "workflow_cfg_id": "billing-desk"
+      },
+      {
+        "id": 3,
+        "name": "technical_desk",
+        "dependencies": [{ "step_id": 1, "branches": ["technical"] }],
+        "processor_id": "open-ticket",
+        "input_mappings": {
+          "customer": "classify.result.input.customer",
+          "message": "classify.result.input.prompt",
+          "queue": "classify.result.route",
+          "reason": "classify.result.reason"
+        },
+        "workflow_cfg_id": "tech-desk"
+      },
+      {
+        "id": 4,
+        "name": "general_queue",
+        "dependencies": [{ "step_id": 1, "branches": ["continue"] }],
+        "processor_id": "open-ticket",
+        "input_mappings": {
+          "customer": "classify.result.input.customer",
+          "message": "classify.result.input.prompt",
+          "queue": "classify.result.route",
+          "reason": "classify.result.reason"
+        }
+      }
+    ],
+    "result_step_ids": [2, 3, 4]
+  }
+}

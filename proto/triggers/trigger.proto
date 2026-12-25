@@ -1,0 +1,203 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package triggers;
+option go_package = "github.com/wolveflake/wolveflow/proto/triggers";
+
+import "proto/model/workflow.proto";
+import "proto/model/tenant.proto";
+import "proto/model/processor.proto";
+import "proto/common/secret.proto";
+import "proto/triggers/slack.proto";
+import "proto/triggers/instagram.proto";
+import "proto/triggers/snapchat.proto";
+import "proto/triggers/telegram.proto";
+import "proto/triggers/whatsapp.proto";
+import "google/protobuf/struct.proto";
+
+// TriggerType enumerates the supported trigger types.
+enum TriggerType {
+  TRIGGER_TYPE_UNSPECIFIED = 0;
+  // TRIGGER_TYPE_CRON triggers workflows on a cron schedule.
+  TRIGGER_TYPE_CRON = 1;
+  // TRIGGER_TYPE_WEBHOOK triggers workflows via HTTP webhook calls.
+  TRIGGER_TYPE_WEBHOOK = 2;
+  // TRIGGER_TYPE_SLACK triggers workflows via Slack webhooks.
+  TRIGGER_TYPE_SLACK = 3;
+  // TRIGGER_TYPE_INSTAGRAM triggers workflows via Instagram webhooks.
+  TRIGGER_TYPE_INSTAGRAM = 4;
+  // TRIGGER_TYPE_SNAPCHAT triggers workflows via Snapchat webhooks.
+  TRIGGER_TYPE_SNAPCHAT = 5;
+  // TRIGGER_TYPE_TELEGRAM triggers workflows via Telegram webhooks.
+  TRIGGER_TYPE_TELEGRAM = 6;
+  // TRIGGER_TYPE_WHATSAPP triggers workflows via WhatsApp (Cloud API) webhooks.
+  TRIGGER_TYPE_WHATSAPP = 7;
+}
+
+// TriggerStatus represents the current status of a trigger.
+enum TriggerStatus {
+  TRIGGER_STATUS_UNSPECIFIED = 0;
+  // TRIGGER_STATUS_ENABLED indicates the trigger is active and will fire.
+  TRIGGER_STATUS_ENABLED = 1;
+  // TRIGGER_STATUS_DISABLED indicates the trigger is inactive.
+  TRIGGER_STATUS_DISABLED = 2;
+  // TRIGGER_STATUS_ERROR indicates the trigger is in an error state.
+  TRIGGER_STATUS_ERROR = 3;
+}
+
+// CronTriggerConfig contains configuration for cron-based triggers.
+message CronTriggerConfig {
+  // cron_expression in standard cron format (e.g., "0 9 * * MON-FRI" for 9am weekdays).
+  // Supports 5-field format: minute, hour, day-of-month, month, day-of-week.
+  string cron_expression = 1;
+
+  // timezone for cron evaluation (e.g., "America/New_York").
+  // Defaults to UTC if not specified.
+  string timezone = 2;
+}
+
+// WebhookTriggerConfig contains configuration for webhook-based triggers.
+message WebhookTriggerConfig {
+  // webhook_type identifies the webhook source (e.g., "slack", "github", "generic").
+  // This determines how the webhook payload is validated and parsed.
+  string webhook_type = 1;
+
+  // secret for webhook signature validation (HMAC).
+  // Required for webhook types that support signature verification.
+  // Supports inline text or Kubernetes Secret references.
+  common.SecretValue secret = 2;
+
+  // event_types to filter (e.g., ["app_mention"] for Slack).
+  // If empty, all events are accepted.
+  repeated string event_types = 3;
+
+  // filter_expression is an optional CEL expression to filter webhook payloads.
+  string filter_expression = 4;
+
+  // url_path is the custom URL path for this webhook trigger.
+  // Example: "/my-webhook" or "/integrations/github"
+  // If not set, defaults to "/v1/webhooks/{trigger_id}".
+  string url_path = 5;
+}
+
+// EntrypointTemplate defines how to construct the workflow entrypoint from trigger data.
+// The full trigger payload is always merged into the entrypoint; use input_mappings on
+// steps to extract specific fields.
+message EntrypointTemplate {
+  // static_data is merged into the entrypoint as-is.
+  google.protobuf.Struct static_data = 1;
+
+  reserved 2, 3;
+  reserved "payload_mappings", "include_full_payload";
+}
+
+// Trigger represents a trigger configuration that can start workflows.
+message Trigger {
+  // trigger_id is the unique identifier for this trigger.
+  string trigger_id = 1;
+
+  // name is a human-readable name for the trigger.
+  string name = 2;
+
+  // description provides additional context about the trigger.
+  string description = 3;
+
+  // type specifies what kind of trigger this is (cron, webhook, etc.).
+  TriggerType type = 4;
+
+  // status indicates whether the trigger is enabled or disabled.
+  TriggerStatus status = 5;
+
+  // Tenant ownership information.
+  model.TenantInfo tenant = 6;
+
+  // Type-specific configuration.
+  oneof config {
+    // cron_config for TRIGGER_TYPE_CRON triggers.
+    CronTriggerConfig cron_config = 10;
+    // webhook_config for TRIGGER_TYPE_WEBHOOK triggers.
+    WebhookTriggerConfig webhook_config = 11;
+    // slack_config for TRIGGER_TYPE_SLACK triggers.
+    SlackTriggerConfig slack_config = 12;
+    // instagram_config for TRIGGER_TYPE_INSTAGRAM triggers.
+    InstagramTriggerConfig instagram_config = 13;
+    // snapchat_config for TRIGGER_TYPE_SNAPCHAT triggers.
+    SnapchatTriggerConfig snapchat_config = 14;
+    // telegram_config for TRIGGER_TYPE_TELEGRAM triggers.
+    TelegramTriggerConfig telegram_config = 15;
+    // whatsapp_config for TRIGGER_TYPE_WHATSAPP triggers.
+    WhatsAppTriggerConfig whatsapp_config = 16;
+  }
+
+  // Workflow to trigger - either by ID or inline definition.
+  oneof workflow {
+    // workflow_cfg_id references an existing workflow configuration.
+    string workflow_cfg_id = 20;
+    // workflow_cfg is an inline workflow definition.
+    model.Workflow workflow_cfg = 21;
+  }
+
+  // entrypoint_template defines how to construct the workflow entrypoint.
+  EntrypointTemplate entrypoint_template = 30;
+
+  // ctime is the creation timestamp in milliseconds.
+  int64 ctime = 40;
+  // mtime is the last modification timestamp in milliseconds.
+  int64 mtime = 41;
+
+  // owner is the user/service that created this trigger.
+  string owner = 50;
+  // tags for organizing and filtering triggers.
+  repeated string tags = 51;
+
+  // Schema describing configuration fields for this trigger (e.g., signing secrets, API keys).
+  // The field type "secret" indicates sensitive values that should be masked in the UI.
+  map<string, model.FieldSchema> configuration = 60;
+
+  // Actual configuration values for this trigger.
+  google.protobuf.Struct configuration_values = 61;
+}
+
+// TriggerExecution represents a single execution of a trigger.
+message TriggerExecution {
+  // execution_id is the unique identifier for this execution.
+  string execution_id = 1;
+
+  // trigger_id is the trigger that was executed.
+  string trigger_id = 2;
+
+  // workflow_id is the workflow instance that was started (if successful).
+  string workflow_id = 3;
+
+  // ExecutionStatus indicates the result of the trigger execution.
+  enum ExecutionStatus {
+    EXECUTION_STATUS_UNSPECIFIED = 0;
+    // EXECUTION_STATUS_SUCCESS indicates the workflow was triggered successfully.
+    EXECUTION_STATUS_SUCCESS = 1;
+    // EXECUTION_STATUS_FAILED indicates the trigger execution failed.
+    EXECUTION_STATUS_FAILED = 2;
+    // EXECUTION_STATUS_SKIPPED indicates the execution was skipped (e.g., filtered out).
+    EXECUTION_STATUS_SKIPPED = 3;
+  }
+  ExecutionStatus status = 4;
+
+  // error_message contains details if the execution failed.
+  string error_message = 5;
+
+  // trigger_payload is the data that triggered the execution (webhook body, cron context).
+  google.protobuf.Struct trigger_payload = 6;
+
+  // entrypoint is the data passed to the workflow.
+  google.protobuf.Struct entrypoint = 7;
+
+  // Tenant ownership information.
+  model.TenantInfo tenant = 8;
+
+  // execution_time is when the trigger fired (milliseconds).
+  int64 execution_time = 10;
+
+  // duration_ms is how long the trigger execution took.
+  int64 duration_ms = 11;
+}

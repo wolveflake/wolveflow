@@ -1,0 +1,29 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package triggers;
+option go_package = "github.com/wolveflake/wolveflow/proto/triggers";
+
+import "proto/common/secret.proto";
+
+// TelegramTriggerConfig contains configuration for Telegram webhook triggers.
+// Telegram Bot API sends webhooks for incoming messages, commands, and callbacks.
+message TelegramTriggerConfig {
+  // secret_token for validating webhook requests.
+  // Telegram includes this in the X-Telegram-Bot-Api-Secret-Token header.
+  // Set via setWebhook API's secret_token parameter.
+  common.SecretValue secret_token = 1;
+
+  // event_types to listen for (e.g., "message", "callback_query", "inline_query", "edited_message").
+  // If empty, all update types are accepted.
+  repeated string event_types = 2;
+
+  // bot_user_id to identify the bot and filter its own messages (optional).
+  string bot_user_id = 3;
+
+  // url_path is the custom URL path for this Telegram webhook.
+  // If not set, defaults to "/v1/webhooks/{trigger_id}".
+  string url_path = 4;
+}

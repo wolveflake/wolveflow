@@ -1,0 +1,62 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "state_engine",
+    srcs = [
+        "helpers.go",
+        "service.go",
+        "state_engine_server.go",
+        "workflow.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/state_engine",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/logger",
+        "//go/common/metrics",
+        "//go/common/server",
+        "//go/configs",
+        "//proto/model",
+        "//proto/services",
+        "@com_github_gorilla_mux//:mux",
+        "@com_github_grpc_ecosystem_grpc_gateway_v2//runtime",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//metadata",
+        "@org_golang_google_protobuf//encoding/protojson",
+        "@org_golang_google_protobuf//types/known/structpb",
+        "@org_uber_go_zap//:zap",
+    ],
+)
+
+go_test(
+    name = "state_engine_test",
+    srcs = [
+        "branch_test.go",
+        "deadline_watchdog_test.go",
+        "failure_policy_test.go",
+        "full_workflow_test.go",
+        "helpers_test.go",
+        "quorum_fanin_test.go",
+        "safehttp_bypass_test.go",
+        "service_race_test.go",
+        "sub_workflow_test.go",
+        "workflow_test.go",
+    ],
+    embed = [":state_engine"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/logger",
+        "//go/configs",
+        "//go/model_memory",
+        "//proto/configs",
+        "//proto/model",
+        "//proto/services",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//credentials/insecure",
+        "@org_golang_google_grpc//metadata",
+        "@org_golang_google_protobuf//types/known/structpb",
+    ],
+)

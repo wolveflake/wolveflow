@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "configs",
+    srcs = ["configs.pb.go"],
+    importpath = "github.com/wolveflake/wolveflow/proto/configs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//proto/model",
+        "//proto/triggers",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+        "@org_golang_google_protobuf//runtime/protoimpl",
+    ],
+)

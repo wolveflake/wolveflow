@@ -1,0 +1,30 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package triggers;
+option go_package = "github.com/wolveflake/wolveflow/proto/triggers";
+
+import "proto/common/secret.proto";
+
+// WhatsAppTriggerConfig contains configuration for WhatsApp webhook triggers.
+// WhatsApp (via the Cloud API) sends webhooks for events like incoming messages,
+// message status updates, and account alerts.
+message WhatsAppTriggerConfig {
+  // app_secret for HMAC-SHA256 request signature validation.
+  // Found in the Facebook App's "App Secret" setting (shared with Meta platform).
+  common.SecretValue app_secret = 1;
+
+  // event_types to listen for (e.g., "messages", "statuses").
+  // If empty, all events are accepted.
+  repeated string event_types = 2;
+
+  // verify_token is the token used during webhook URL verification.
+  // Meta sends a GET request with hub.verify_token to confirm ownership.
+  string verify_token = 3;
+
+  // url_path is the custom URL path for this WhatsApp webhook.
+  // If not set, defaults to "/v1/webhooks/{trigger_id}".
+  string url_path = 4;
+}

@@ -1,0 +1,29 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package triggers;
+option go_package = "github.com/wolveflake/wolveflow/proto/triggers";
+
+import "proto/common/secret.proto";
+
+// InstagramTriggerConfig contains configuration for Instagram webhook triggers.
+// Instagram sends webhooks for events like messages, comments, and mentions.
+message InstagramTriggerConfig {
+  // app_secret for HMAC-SHA256 request signature validation.
+  // Found in Facebook App's "App Secret" setting.
+  common.SecretValue app_secret = 1;
+
+  // event_types to listen for (e.g., "messages", "messaging_postbacks", "comments").
+  // If empty, all events are accepted.
+  repeated string event_types = 2;
+
+  // verify_token is the token used during webhook URL verification.
+  // Instagram sends a GET request with hub.verify_token to confirm ownership.
+  string verify_token = 3;
+
+  // url_path is the custom URL path for this Instagram webhook.
+  // If not set, defaults to "/v1/webhooks/{trigger_id}".
+  string url_path = 4;
+}

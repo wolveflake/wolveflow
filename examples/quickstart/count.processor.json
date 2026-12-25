@@ -1,0 +1,7 @@
+{
+  "processor": {
+    "id": "count",
+    "documentation": "Counts the words and characters in input.text.",
+    "http": { "lambdas": [{ "url": "http://127.0.0.1:9099/count" }], "max_retries": 2 }
+  }
+}

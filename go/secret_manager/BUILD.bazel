@@ -1,0 +1,40 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "secret_manager",
+    srcs = [
+        "local.go",
+        "service.go",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/go/secret_manager",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/logger",
+        "//go/common/secret",
+        "//proto/common",
+        "//proto/services",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//status",
+        "@org_uber_go_zap//:zap",
+    ],
+)
+
+go_test(
+    name = "secret_manager_test",
+    srcs = [
+        "local_test.go",
+        "service_test.go",
+    ],
+    embed = [":secret_manager"],
+    deps = [
+        "//go/common/auth",
+        "//go/common/secret",
+        "//proto/common",
+        "//proto/services",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_grpc//codes",
+        "@org_golang_google_grpc//status",
+    ],
+)

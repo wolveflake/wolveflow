@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "grpcadapt",
+    srcs = ["server_to_client.go"],
+    importpath = "github.com/wolveflake/wolveflow/go/common/grpcadapt",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//proto/services",
+        "@org_golang_google_grpc//:grpc",
+    ],
+)

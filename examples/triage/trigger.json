@@ -1,0 +1,13 @@
+{
+  "trigger": {
+    "id": "support-webhook",
+    "name": "Support requests",
+    "type": "TRIGGER_TYPE_WEBHOOK",
+    "webhook_config": {
+      "webhook_type": "generic",
+      "url_path": "/support",
+      "secret": { "text": "local-demo-secret" }
+    },
+    "workflow_cfg_id": "support-triage"
+  }
+}

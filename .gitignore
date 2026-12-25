@@ -1,3 +1,15 @@
-/wolve
-/wolve.exe
-/dist/
+# Bazel
+bazel-*
+MODULE.bazel.lock
+
+# Web build dependencies. web/console/dist is committed: the binary embeds it,
+# so `go install` gets the UI without a Node.js toolchain.
+web/node_modules/
+web/console/dist/**/*.map
+web/.vite/
+*.local
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store

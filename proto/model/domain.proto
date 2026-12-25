@@ -1,0 +1,133 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package model;
+option go_package = "github.com/wolveflake/wolveflow/proto/model";
+
+// Teams and domains are org-internal, wolveflow-managed structures. The identity provider
+// remains authoritative for user identity, organization membership, and org
+// roles; nothing here lives in the identity provider, because the runtime
+// permission check has no user in it — it asks whether a *service's* team may
+// call a processor, and the identity provider has no concept of a service.
+//
+// The two axes are deliberately separate:
+//
+//   Team   — a group of people. Owns domains, owns services, is the subject of
+//            permission grants. Changes when the org reorganizes.
+//   Domain — a capability namespace. Contains processors. Owned by exactly one
+//            team. Stable across reorgs, so capability names never churn when
+//            ownership moves.
+
+// Team is a group of people within an organization. A team may own many
+// domains, and every service belongs to exactly one team.
+message Team {
+  // Stable identifier, unique within the org (e.g. "payments-platform").
+  string id = 1;
+
+  // Human-readable name shown in the console.
+  string name = 2;
+
+  // What this team is responsible for, and how to reach them.
+  string description = 3;
+}
+
+// TeamRole ranks a user's authority within a team. Ordered to match the org
+// role ranking in go/common/auth/roles.go so the same roleRank() comparison
+// applies.
+enum TeamRole {
+  TEAM_ROLE_UNSPECIFIED = 0;
+  // May author services owned by this team.
+  TEAM_ROLE_MEMBER = 1;
+  // May additionally edit processors in the team's domains and approve grants
+  // to them.
+  TEAM_ROLE_ADMIN = 2;
+}
+
+// TeamMembership maps an identity-provider user to a team.
+message TeamMembership {
+  string team_id = 1;
+
+  // Identity-provider subject (user ID) — the join key back to the identity provider.
+  string user_id = 2;
+
+  TeamRole role = 3;
+}
+
+// Domain is a capability namespace. A processor belongs to exactly one domain.
+message Domain {
+  // Stable identifier, unique within the org (e.g. "payments").
+  string id = 1;
+
+  // Human-readable name shown in the console.
+  string name = 2;
+
+  // What capabilities live in this domain.
+  string description = 3;
+
+  // The team that owns this domain. A domain has exactly one owning team; a
+  // team may own many domains. The owning team may call every processor in the
+  // domain without a grant, and is the approver for grants to other teams.
+  string owner_team = 4;
+}
+
+// GrantAudit is one immutable record of access being given or taken away.
+//
+// ProcessorGrant holds only the grants that currently exist, so a revocation
+// destroys the evidence of who had access and who removed it. These records are
+// never updated or deleted; they are what a security review reads.
+message GrantAudit {
+  string processor_id = 1;
+
+  // The team whose access changed.
+  string caller_team = 2;
+
+  // "granted" or "revoked".
+  string action = 3;
+
+  // Identity-provider subject who performed the action.
+  string actor = 4;
+
+  // The team that owned the processor's domain at the time. Recorded rather
+  // than resolved on read, because ownership moves and an audit entry must
+  // state who was accountable when it happened.
+  string owner_team = 5;
+
+  string domain_id = 6;
+
+  // Unix milliseconds.
+  int64 audited_at_ms = 7;
+}
+
+// ProcessorDenialBucket counts denials of one processor by one team within one
+// hour. The in-memory configuration store uses it to mirror the durable store's
+// counter table; nothing persists this shape.
+message ProcessorDenialBucket {
+  string processor_id = 1;
+  string caller_team = 2;
+  // Start of the hour bucket, Unix milliseconds.
+  int64 hour_ms = 3;
+  int64 denials = 4;
+}
+
+// ProcessorGrant authorizes a calling team to invoke a processor in a domain
+// its team does not own. Absence of a grant means denied.
+message ProcessorGrant {
+  // The processor being shared.
+  string processor_id = 1;
+
+  // The team permitted to call it.
+  string caller_team = 2;
+
+  // Identity-provider subject of the team admin who approved the grant.
+  string granted_by = 3;
+
+  // Unix milliseconds when the grant was approved.
+  int64 granted_at_ms = 4;
+
+  // When the processor uses SHARING_POLICY_SERVICE_GRANT, the grant is scoped
+  // to a single service rather than the whole calling team. Empty means the
+  // grant covers every service owned by caller_team.
+  string workflow_cfg_id = 5;
+}

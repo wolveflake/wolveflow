@@ -1,0 +1,165 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package model;
+option go_package = "github.com/wolveflake/wolveflow/proto/model";
+
+import "proto/model/workflow.proto";
+import "proto/model/tenant.proto";
+import "google/protobuf/struct.proto";
+
+// Event represents an event in the workflow.
+message Event {
+  // unique identifier for the event.
+  string event_id = 1;
+
+  // timestamp of the creation of the workflow state.
+  uint64 ctime = 2;
+
+  // event payload.
+  google.protobuf.Struct event = 3;
+
+  // Tenant ownership information.
+  TenantInfo tenant = 4;
+
+  // workflow associates the event with a workflow configuration.
+  // Used by the persistence-service event router to choose memory vs
+  // durable storage based on the workflow's is_durable flag, and
+  // (at trigger entry points) signals a new workflow should be created.
+  oneof workflow {
+    // workflow_cfg_id is the ID of an existing workflow.
+    string workflow_cfg_id = 10;
+
+    // workflow_cfg is a full workflow definition (used only at trigger
+    // time when the caller submits an inline config).
+    model.Workflow workflow_cfg = 11;
+  }
+}
+
+// EventState represents the state of an event in the workflow.
+message EventState {
+  // unique identifier for the event.
+  string event_id = 1;
+
+  // workflow identifier associated with the event.
+  string workflow_id = 2;
+
+  // step id associated with the event.
+  uint32 step_id = 3;
+
+  // Tenant ownership information.
+  TenantInfo tenant = 4;
+
+  // timestamp of the last update to the event state.
+  int64 mtime = 5;
+
+  // workflow_cfg_id is the ID of an existing workflow to trigger.
+  string workflow_cfg_id = 10;
+
+  // selected_next_step_id is the downstream step resolved internally from a
+  // processor's named branch selection. Zero means no branch was selected.
+  uint32 selected_next_step_id = 11;
+
+  // error, when non-empty, reports that the step's execution failed
+  // permanently (lambda retries exhausted or an invalid response). The state
+  // engine applies the step's failure policy instead of recording completion.
+  string error = 12;
+}
+
+// StepState represents the state of a single step in a workflow.
+message StepState {
+  // Step id. Matches the step id in the workflow configuration.
+  uint32 step_id = 1;
+
+  // timestamp of the last update to the step state.
+  int64 mtime = 2;
+
+  enum StepStatus {
+    // Step is waiting for required inputs.
+    PENDING_INPUTS = 0;
+
+    // Event is currently being processed.
+    EVENT_IN_PROGRESS = 1;
+
+    // Sub-workflow triggered by this step is currently in progress.
+    WORKFLOW_IN_PROGRESS = 2;
+
+    // Event has been successfully completed.
+    COMPLETED = 3;
+
+    // Step execution failed permanently (retries exhausted) under the
+    // default failure policy.
+    FAILED = 4;
+
+    // Step was skipped by its failure policy. Downstream fan-in treats a
+    // skipped step as satisfied; mappings on its output do not resolve.
+    SKIPPED = 5;
+  }
+
+  // status of the step.
+  StepStatus status = 3;
+
+  // event_id produced as output of the step execution.
+  string event_id = 4;
+
+  // workflow id of sub-workflow if this step triggered a sub-workflow.
+  string workflow_id = 5;
+
+  // selected_next_step_id persists a branching decision so pause/resume and
+  // durable workflow recovery activate the same downstream step.
+  uint32 selected_next_step_id = 6;
+}
+
+// WorkflowState represents the state of a workflow execution.
+message WorkflowState {
+  // unique identifier for the workflow execution.
+  string workflow_id = 1;
+
+  // timestamp of the creation of the workflow state.
+  int64 ctime = 2;
+
+  // timestamp of the last update to the step state.
+  int64 mtime = 3;
+
+  // step_id -> StepState map.
+  map<uint32, StepState> steps = 4;
+
+  // workflow_cfg_id is the ID of an existing workflow to trigger.
+  string workflow_cfg_id = 5;
+
+  // parent_workflow_id is the ID of the parent workflow if this workflow was triggered as a sub-workflow.
+  // one of the steps in the parent workflow must have triggered this workflow and that's step's workflow_id will match
+  // this ID.
+  string parent_workflow_id = 6;
+
+  enum WorkflowStatus {
+    // Workflow is waiting triggering event to be started.
+    PENDING = 0;
+    // Workflow is currently in progress.
+    IN_PROGRESS = 1;
+    // Workflow execution is stuck and cannot proceed further.
+    STUCK_EXECUTION = 2;
+    // Workflow has been successfully completed.
+    COMPLETED = 3;
+    // Workflow is paused - no new steps will be activated until resumed.
+    // In-progress steps and sub-workflows continue to completion.
+    PAUSED = 4;
+    // A step failed permanently under the default failure policy.
+    FAILED = 5;
+  }
+
+  // status of the step.
+  WorkflowStatus status = 7;
+
+  // user_id is the identity-provider subject (user ID) of the user who created this workflow.
+  string user_id = 8;
+
+  // org_id is the identity provider's organization ID, if the user was acting within an organization.
+  string org_id = 9;
+
+  // OpenTelemetry trace ID (hex-encoded) for this workflow execution.
+  // Used by the UI to link to the trace backend (e.g., Tempo).
+  string trace_id = 10;
+}

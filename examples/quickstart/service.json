@@ -1,0 +1,23 @@
+{
+  "workflow_cfg": {
+    "id": "quickstart",
+    "name": "quickstart",
+    "description": "Shout the entry text, then count the words in the result.",
+    "steps": [
+      {
+        "id": 1,
+        "name": "shout",
+        "inputs": [0],
+        "processor_id": "shout",
+        "input_mappings": { "text": "entry.text" }
+      },
+      {
+        "id": 2,
+        "name": "count",
+        "inputs": [1],
+        "processor_id": "count",
+        "input_mappings": { "text": "shout.text" }
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+# Protobuf module for `buf generate` (see buf.gen.yaml and CONTRIBUTING.md).
+# Imports are written from the repository root ("proto/model/workflow.proto"),
+# so the root is the module; the vendored Google HTTP annotations are a second
+# module rooted at their own directory.
+version: v2
+modules:
+  - path: .
+    excludes: [third_party, web, go, examples, docs, licenses, oss]
+  - path: third_party/googleapis

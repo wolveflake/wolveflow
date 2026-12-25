@@ -1,0 +1,662 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package services;
+option go_package = "github.com/wolveflake/wolveflow/proto/services";
+
+import "proto/model/workflow.proto";
+import "proto/model/processor.proto";
+import "proto/model/domain.proto";
+import "proto/configs/configs.proto";
+import "proto/triggers/trigger.proto";
+import "google/api/annotations.proto";
+
+message GetWorkflowConfigurationRequest {
+  // workflow_cfg_id is the unique identifier for the workflow configuration.
+  string workflow_cfg_id = 1;
+}
+
+message GetWorkflowConfigurationResponse {
+  // workflow_cfg is the workflow configuration.
+  model.Workflow workflow_cfg = 1;
+}
+
+message SetWorkflowConfigurationRequest {
+  // workflow_cfg is the workflow configuration to set.
+  model.Workflow workflow_cfg = 1;
+}
+
+message SetWorkflowConfigurationResponse {
+}
+
+message DeleteWorkflowConfigurationRequest {
+  string workflow_cfg_id = 1;
+}
+
+message DeleteWorkflowConfigurationResponse {
+}
+
+message GetConfigRequest {
+}
+
+message GetConfigResponse {
+  // config is the full configuration.
+  configs.Config config = 1;
+}
+
+message SetConfigRequest {
+  // config is the full configuration to set.
+  configs.Config config = 1;
+}
+
+message SetConfigResponse {
+}
+
+// Trigger CRUD messages
+message CreateTriggerConfigurationRequest {
+  triggers.Trigger trigger = 1;
+}
+message CreateTriggerConfigurationResponse {
+  triggers.Trigger trigger = 1;
+}
+
+message GetTriggerConfigurationRequest {
+  string trigger_id = 1;
+}
+message GetTriggerConfigurationResponse {
+  triggers.Trigger trigger = 1;
+}
+
+message UpdateTriggerConfigurationRequest {
+  triggers.Trigger trigger = 1;
+}
+message UpdateTriggerConfigurationResponse {
+  triggers.Trigger trigger = 1;
+}
+
+message DeleteTriggerConfigurationRequest {
+  string trigger_id = 1;
+}
+message DeleteTriggerConfigurationResponse {}
+
+message ListTriggerConfigurationsRequest {}
+message ListAllTriggerConfigurationsRequest {}
+message ListTriggerConfigurationsResponse {
+  repeated triggers.Trigger triggers = 1;
+}
+
+// Processor CRUD messages
+message ListProcessorsRequest {}
+message ListProcessorsResponse {
+  repeated model.Processor processors = 1;
+}
+
+message GetProcessorRequest {
+  string processor_id = 1;
+}
+message GetProcessorResponse {
+  model.Processor processor = 1;
+}
+
+message CreateProcessorRequest {
+  model.Processor processor = 1;
+}
+message CreateProcessorResponse {
+  model.Processor processor = 1;
+}
+
+message UpdateProcessorRequest {
+  model.Processor processor = 1;
+}
+message UpdateProcessorResponse {
+  model.Processor processor = 1;
+}
+
+message DeleteProcessorRequest {
+  string processor_id = 1;
+}
+message DeleteProcessorResponse {}
+
+// Team messages. A team owns domains and services; it is the unit permissions
+// are expressed in.
+message CreateTeamRequest {
+  model.Team team = 1;
+}
+message CreateTeamResponse {
+  model.Team team = 1;
+}
+
+message GetTeamRequest {
+  string team_id = 1;
+}
+message GetTeamResponse {
+  model.Team team = 1;
+}
+
+message ListTeamsRequest {}
+message ListTeamsResponse {
+  repeated model.Team teams = 1;
+}
+
+message DeleteTeamRequest {
+  string team_id = 1;
+}
+message DeleteTeamResponse {}
+
+// Team membership messages. Membership is authored in wolveflow, keyed by the
+// user id, and read at authoring time only — execution reads
+// model.Workflow.team instead, because no user session exists at that point.
+message PutTeamMembershipRequest {
+  model.TeamMembership membership = 1;
+}
+message PutTeamMembershipResponse {
+  model.TeamMembership membership = 1;
+}
+
+message DeleteTeamMembershipRequest {
+  string team_id = 1;
+  string user_id = 2;
+}
+message DeleteTeamMembershipResponse {}
+
+message ListTeamMembersRequest {
+  string team_id = 1;
+}
+message ListTeamMembersResponse {
+  repeated model.TeamMembership members = 1;
+}
+
+// SearchOrgMembers finds people in the identity provider's organization so a team picker can
+// show names instead of asking someone to paste a user id from another tab.
+//
+// This is a directory read, not an authorization decision — the identity provider stays
+// authoritative for who is in the organization, wolveflow for which team they
+// are on. Searching is evaluated by the identity provider so it works at any organization size.
+message SearchOrgMembersRequest {
+  // Matches name, email, or username. Empty returns the first page.
+  string query = 1;
+  // Capped server-side. 0 uses the server default.
+  int32 limit = 2;
+  // Resolve these specific users instead of searching. Used to render a team
+  // roster as names rather than raw ids — the membership rows store only the
+  // Identity-provider subject, so the display name has to be fetched back.
+  repeated string user_ids = 3;
+}
+message SearchOrgMembersResponse {
+  repeated OrgMember members = 1;
+  // False when the identity-provider key is not configured, so the console knows to
+  // fall back to entering a user id directly rather than showing "no results".
+  bool directory_available = 2;
+}
+
+// OrgMember is one person in the identity provider, reduced to what a picker
+// needs.
+message OrgMember {
+  // Identity-provider subject. The only value that identifies a user to the permission
+  // system; everything else here is for humans to recognize them by.
+  string user_id = 1;
+  string email = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string image_url = 5;
+  // member | admin | owner, at the organization level.
+  string org_role = 6;
+}
+
+// ListMyTeams returns the caller's own memberships. It deliberately takes no
+// user id: the identity comes from the request context, so no signed-in user
+// can enumerate another user's teams.
+message ListMyTeamsRequest {}
+message ListMyTeamsResponse {
+  repeated model.TeamMembership memberships = 1;
+}
+
+// Domain messages. A domain is a capability namespace owned by exactly one team.
+message GetDomainRequest {
+  string domain_id = 1;
+}
+message GetDomainResponse {
+  model.Domain domain = 1;
+}
+
+message ListDomainsRequest {}
+message ListDomainsResponse {
+  repeated model.Domain domains = 1;
+}
+
+message PutDomainRequest {
+  model.Domain domain = 1;
+}
+message PutDomainResponse {
+  model.Domain domain = 1;
+}
+
+message DeleteDomainRequest {
+  string domain_id = 1;
+}
+message DeleteDomainResponse {}
+
+// Processor grant messages. A grant authorizes a calling team to invoke a
+// processor in a domain that team does not own.
+message ListProcessorGrantsRequest {
+  string processor_id = 1;
+}
+message ListProcessorGrantsResponse {
+  repeated model.ProcessorGrant grants = 1;
+}
+
+message PutProcessorGrantRequest {
+  model.ProcessorGrant grant = 1;
+}
+message PutProcessorGrantResponse {
+  model.ProcessorGrant grant = 1;
+}
+
+message DeleteProcessorGrantRequest {
+  string processor_id = 1;
+  string caller_team = 2;
+}
+message DeleteProcessorGrantResponse {}
+
+// ListWorkflowsByProcessor answers "which services call this processor". Read
+// before a revoke or a domain reassignment to report what would break.
+message ListWorkflowsByProcessorRequest {
+  string processor_id = 1;
+}
+message ListWorkflowsByProcessorResponse {
+  repeated WorkflowReference workflows = 1;
+}
+
+// WorkflowReference is a service that references a processor, with the team
+// that owns it — the two things needed to decide whether losing access matters.
+message WorkflowReference {
+  string workflow_cfg_id = 1;
+  string name = 2;
+  string team = 3;
+  // True when this service currently reaches the processor. False means it is
+  // already failing, or would fail if it ran now.
+  bool has_access = 4;
+}
+
+// ListTeamCapabilities answers "what can this team's services call".
+//
+// A team reaches a processor two ways — by owning its domain, or by holding a
+// grant — and only the second can be revoked without moving a domain. Combining
+// them server-side keeps the console from having to stitch domains, processors,
+// and grants together to answer one question.
+message ListTeamCapabilitiesRequest {
+  string team_id = 1;
+}
+message ListTeamCapabilitiesResponse {
+  repeated TeamCapability capabilities = 1;
+}
+
+message TeamCapability {
+  string processor_id = 1;
+  string domain_id = 2;
+  CapabilityAccess access = 3;
+  // For GRANTED, who approved it and when. Empty for OWNED.
+  string granted_by = 4;
+  int64 granted_at_ms = 5;
+}
+
+enum CapabilityAccess {
+  CAPABILITY_ACCESS_UNSPECIFIED = 0;
+  // The team owns the processor's domain. Cannot be revoked without moving
+  // the domain to another team.
+  CAPABILITY_ACCESS_OWNED = 1;
+  // Reached through a processor_grant, which the owning team can revoke.
+  CAPABILITY_ACCESS_GRANTED = 2;
+}
+
+// Denial reporting. A step denied for want of a grant fails with no other
+// trace, so these counters are how a team discovers that something is blocked —
+// and how the owning team sees who is asking.
+//
+// Aggregated per hour rather than per event: denials are machine generated, and
+// a retrying service would otherwise produce unbounded records.
+message RecordProcessorDenialRequest {
+  string processor_id = 1;
+  string caller_team = 2;
+}
+message RecordProcessorDenialResponse {}
+
+message ListProcessorDenialsRequest {
+  string processor_id = 1;
+  // How far back to look. 0 uses the server default.
+  int32 hours = 2;
+}
+message ListProcessorDenialsResponse {
+  repeated ProcessorDenialSummary summaries = 1;
+  // Total across every team in the window.
+  int64 total = 2;
+}
+
+// ProcessorDenialSummary is one calling team's denials over the window.
+message ProcessorDenialSummary {
+  string caller_team = 1;
+  int64 denials = 2;
+  // Most recent hour bucket in which this team was denied, Unix milliseconds.
+  int64 last_denied_hour_ms = 3;
+}
+
+// Grant audit messages. Exactly one of processor_id or caller_team identifies
+// which history to read; supplying both is an error, since the two are separate
+// orderings of the same records rather than filters that compose.
+message ListGrantAuditRequest {
+  string processor_id = 1;
+  string caller_team = 2;
+  // Newest first. 0 uses the server default.
+  int32 limit = 3;
+}
+message ListGrantAuditResponse {
+  repeated model.GrantAudit entries = 1;
+}
+
+// ListGrantsForTeam returns everything a calling team may invoke, read from the
+// reverse index. Serves the deploy-time admission check and capability
+// discovery. Does not include processors the team reaches by owning the domain.
+message ListGrantsForTeamRequest {
+  string caller_team = 1;
+}
+message ListGrantsForTeamResponse {
+  repeated model.ProcessorGrant grants = 1;
+}
+
+service ConfigurationService {
+  // GetWorkflowConfiguration returns a workflow configuration by id.
+  rpc GetWorkflowConfiguration(GetWorkflowConfigurationRequest) returns (GetWorkflowConfigurationResponse) {
+    option (google.api.http) = {
+      get: "/v1/configs/workflow/{workflow_cfg_id}"
+    };
+  }
+
+  // SetWorkflowConfiguration sets a workflow configuration.
+  rpc SetWorkflowConfiguration(SetWorkflowConfigurationRequest) returns (SetWorkflowConfigurationResponse) {
+    option (google.api.http) = {
+      post: "/v1/configs/workflow"
+      body: "*"
+    };
+  }
+
+  // DeleteWorkflowConfiguration deletes a workflow configuration by id.
+  rpc DeleteWorkflowConfiguration(DeleteWorkflowConfigurationRequest) returns (DeleteWorkflowConfigurationResponse) {
+    option (google.api.http) = {
+      delete: "/v1/configs/workflow/{workflow_cfg_id}"
+    };
+  }
+
+  // GetConfig returns the full configuration.
+  rpc GetConfig(GetConfigRequest) returns (GetConfigResponse) {
+    option (google.api.http) = {
+      get: "/v1/configs"
+    };
+  }
+
+  // SetConfig sets the full configuration.
+  rpc SetConfig(SetConfigRequest) returns (SetConfigResponse) {
+    option (google.api.http) = {
+      post: "/v1/configs"
+      body: "*"
+    };
+  }
+
+  // ListProcessors returns all processors.
+  rpc ListProcessors(ListProcessorsRequest) returns (ListProcessorsResponse) {
+    option (google.api.http) = {
+      get: "/v1/processors"
+    };
+  }
+
+  // GetProcessor returns a processor by id.
+  rpc GetProcessor(GetProcessorRequest) returns (GetProcessorResponse) {
+    option (google.api.http) = {
+      get: "/v1/processors/{processor_id}"
+    };
+  }
+
+  // CreateProcessor creates a new processor.
+  rpc CreateProcessor(CreateProcessorRequest) returns (CreateProcessorResponse) {
+    option (google.api.http) = {
+      post: "/v1/processors"
+      body: "*"
+    };
+  }
+
+  // UpdateProcessor updates an existing processor.
+  rpc UpdateProcessor(UpdateProcessorRequest) returns (UpdateProcessorResponse) {
+    option (google.api.http) = {
+      put: "/v1/processors/{processor.id}"
+      body: "*"
+    };
+  }
+
+  // DeleteProcessor deletes a processor by id.
+  rpc DeleteProcessor(DeleteProcessorRequest) returns (DeleteProcessorResponse) {
+    option (google.api.http) = {
+      delete: "/v1/processors/{processor_id}"
+    };
+  }
+
+  // CreateTeam creates a team and makes the caller its first admin. Without
+  // that seeding a new team would have nobody able to manage it, since team
+  // membership is what authorizes membership changes.
+  rpc CreateTeam(CreateTeamRequest) returns (CreateTeamResponse) {
+    option (google.api.http) = {
+      post: "/v1/teams"
+      body: "*"
+    };
+  }
+
+  // GetTeam returns a team by id.
+  rpc GetTeam(GetTeamRequest) returns (GetTeamResponse) {
+    option (google.api.http) = {
+      get: "/v1/teams/{team_id}"
+    };
+  }
+
+  // ListTeams returns every team in the organization. An organization with
+  // fewer than two teams has no permission surface to show.
+  rpc ListTeams(ListTeamsRequest) returns (ListTeamsResponse) {
+    option (google.api.http) = {
+      get: "/v1/teams"
+    };
+  }
+
+  // DeleteTeam removes a team and its memberships.
+  rpc DeleteTeam(DeleteTeamRequest) returns (DeleteTeamResponse) {
+    option (google.api.http) = {
+      delete: "/v1/teams/{team_id}"
+    };
+  }
+
+  // PutTeamMembership adds a user to a team, or changes their role in it.
+  rpc PutTeamMembership(PutTeamMembershipRequest) returns (PutTeamMembershipResponse) {
+    option (google.api.http) = {
+      post: "/v1/teams/{membership.team_id}/members"
+      body: "*"
+    };
+  }
+
+  // DeleteTeamMembership removes a user from a team.
+  rpc DeleteTeamMembership(DeleteTeamMembershipRequest) returns (DeleteTeamMembershipResponse) {
+    option (google.api.http) = {
+      delete: "/v1/teams/{team_id}/members/{user_id}"
+    };
+  }
+
+  // ListTeamMembers returns everyone on a team.
+  rpc ListTeamMembers(ListTeamMembersRequest) returns (ListTeamMembersResponse) {
+    option (google.api.http) = {
+      get: "/v1/teams/{team_id}/members"
+    };
+  }
+
+  // SearchOrgMembers finds people in the organization for the team picker.
+  rpc SearchOrgMembers(SearchOrgMembersRequest) returns (SearchOrgMembersResponse) {
+    option (google.api.http) = {
+      get: "/v1/org/members"
+    };
+  }
+
+  // ListMyTeams returns the caller's own team memberships. The console uses it
+  // to decide whether to show a team picker at all.
+  rpc ListMyTeams(ListMyTeamsRequest) returns (ListMyTeamsResponse) {
+    option (google.api.http) = {
+      get: "/v1/me/teams"
+    };
+  }
+
+  // GetDomain returns a domain by id. This is the hot-path read behind the
+  // permission check in configs.ResolveProcessorIds: it supplies owner_team,
+  // which is compared against the calling service's team.
+  rpc GetDomain(GetDomainRequest) returns (GetDomainResponse) {
+    option (google.api.http) = {
+      get: "/v1/domains/{domain_id}"
+    };
+  }
+
+  // ListDomains returns every domain in the organization.
+  rpc ListDomains(ListDomainsRequest) returns (ListDomainsResponse) {
+    option (google.api.http) = {
+      get: "/v1/domains"
+    };
+  }
+
+  // PutDomain creates or updates a domain, including its owning team.
+  rpc PutDomain(PutDomainRequest) returns (PutDomainResponse) {
+    option (google.api.http) = {
+      post: "/v1/domains"
+      body: "*"
+    };
+  }
+
+  // DeleteDomain removes a domain.
+  rpc DeleteDomain(DeleteDomainRequest) returns (DeleteDomainResponse) {
+    option (google.api.http) = {
+      delete: "/v1/domains/{domain_id}"
+    };
+  }
+
+  // ListProcessorGrants returns every grant on one processor. Read during the
+  // permission check when the calling team does not own the processor's domain.
+  rpc ListProcessorGrants(ListProcessorGrantsRequest) returns (ListProcessorGrantsResponse) {
+    option (google.api.http) = {
+      get: "/v1/processors/{processor_id}/grants"
+    };
+  }
+
+  // PutProcessorGrant grants a calling team permission to invoke a processor.
+  rpc PutProcessorGrant(PutProcessorGrantRequest) returns (PutProcessorGrantResponse) {
+    option (google.api.http) = {
+      post: "/v1/processors/{grant.processor_id}/grants"
+      body: "*"
+    };
+  }
+
+  // DeleteProcessorGrant revokes a grant. In-flight workflows fail on their
+  // next step resolve.
+  rpc DeleteProcessorGrant(DeleteProcessorGrantRequest) returns (DeleteProcessorGrantResponse) {
+    option (google.api.http) = {
+      delete: "/v1/processors/{processor_id}/grants/{caller_team}"
+    };
+  }
+
+  // ListWorkflowsByProcessor returns the services that reference a processor,
+  // each flagged with whether it currently has access. The console reads this
+  // before a revoke so the blast radius is visible before the damage.
+  rpc ListWorkflowsByProcessor(ListWorkflowsByProcessorRequest) returns (ListWorkflowsByProcessorResponse) {
+    option (google.api.http) = {
+      get: "/v1/processors/{processor_id}/callers"
+    };
+  }
+
+  // ListTeamCapabilities returns every processor a team's services may call,
+  // and why.
+  rpc ListTeamCapabilities(ListTeamCapabilitiesRequest) returns (ListTeamCapabilitiesResponse) {
+    option (google.api.http) = {
+      get: "/v1/teams/{team_id}/capabilities"
+    };
+  }
+
+  // RecordProcessorDenial increments a denial counter. Called by the
+  // permission check itself, not by users.
+  rpc RecordProcessorDenial(RecordProcessorDenialRequest) returns (RecordProcessorDenialResponse) {
+    option (google.api.http) = {
+      post: "/v1/processors/{processor_id}/denials"
+      body: "*"
+    };
+  }
+
+  // ListProcessorDenials reports which teams are being refused a processor,
+  // and how often. This is how a missing grant becomes visible.
+  rpc ListProcessorDenials(ListProcessorDenialsRequest) returns (ListProcessorDenialsResponse) {
+    option (google.api.http) = {
+      get: "/v1/processors/{processor_id}/denials"
+    };
+  }
+
+  // ListGrantAudit returns the history of grants and revocations, newest
+  // first, for one processor or one team. Append-only: revoking access adds an
+  // entry rather than removing one.
+  rpc ListGrantAudit(ListGrantAuditRequest) returns (ListGrantAuditResponse) {
+    option (google.api.http) = {
+      get: "/v1/processors/{processor_id}/grant-audit"
+      additional_bindings {
+        get: "/v1/teams/{caller_team}/grant-audit"
+      }
+    };
+  }
+
+  // ListGrantsForTeam returns everything a calling team may invoke by grant.
+  rpc ListGrantsForTeam(ListGrantsForTeamRequest) returns (ListGrantsForTeamResponse) {
+    option (google.api.http) = {
+      get: "/v1/teams/{caller_team}/grants"
+    };
+  }
+
+  // ListTriggerConfigurations returns all trigger configurations.
+  rpc ListTriggerConfigurations(ListTriggerConfigurationsRequest) returns (ListTriggerConfigurationsResponse) {
+    option (google.api.http) = {
+      get: "/v1/configs/triggers"
+    };
+  }
+
+  // ListAllTriggerConfigurations returns trigger configurations across all
+  // tenants. Internal, in-cluster only: it has no HTTP annotation on purpose
+  // (unreachable through the gateway) and exists so the triggers service can
+  // re-arm cron schedules for every org at startup.
+  rpc ListAllTriggerConfigurations(ListAllTriggerConfigurationsRequest) returns (ListTriggerConfigurationsResponse) {}
+
+  // GetTriggerConfiguration returns a trigger configuration by id.
+  rpc GetTriggerConfiguration(GetTriggerConfigurationRequest) returns (GetTriggerConfigurationResponse) {
+    option (google.api.http) = {
+      get: "/v1/configs/triggers/{trigger_id}"
+    };
+  }
+
+  // CreateTriggerConfiguration creates a new trigger configuration.
+  rpc CreateTriggerConfiguration(CreateTriggerConfigurationRequest) returns (CreateTriggerConfigurationResponse) {
+    option (google.api.http) = {
+      post: "/v1/configs/triggers"
+      body: "*"
+    };
+  }
+
+  // UpdateTriggerConfiguration updates an existing trigger configuration.
+  rpc UpdateTriggerConfiguration(UpdateTriggerConfigurationRequest) returns (UpdateTriggerConfigurationResponse) {
+    option (google.api.http) = {
+      put: "/v1/configs/triggers/{trigger.trigger_id}"
+      body: "*"
+    };
+  }
+
+  // DeleteTriggerConfiguration deletes a trigger configuration by id.
+  rpc DeleteTriggerConfiguration(DeleteTriggerConfigurationRequest) returns (DeleteTriggerConfigurationResponse) {
+    option (google.api.http) = {
+      delete: "/v1/configs/triggers/{trigger_id}"
+    };
+  }
+}

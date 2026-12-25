@@ -1,0 +1,26 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package services;
+option go_package = "github.com/wolveflake/wolveflow/proto/services";
+
+import "google/api/annotations.proto";
+
+message NextIdRequest {
+}
+
+message NextIdResponse {
+  // id is the generated unique identifier.
+  string id = 1;
+}
+
+service IdGeneratorService {
+  // Next generates and returns a unique identifier.
+  rpc Next(NextIdRequest) returns (NextIdResponse) {
+    option (google.api.http) = {
+      get: "/v1/id/next"
+    };
+  }
+}

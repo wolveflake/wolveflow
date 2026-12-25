@@ -1,0 +1,80 @@
+// Copyright 2023-2026 wolveflake LLC
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package services;
+option go_package = "github.com/wolveflake/wolveflow/proto/services";
+
+import "proto/model/states.proto";
+import "google/api/annotations.proto";
+
+message ProcessEventRequest {
+  // event is the event to process.
+  model.Event event = 1;
+
+  // event_state is the state of the event.
+  model.EventState event_state = 2;
+}
+
+message ProcessEventResponse {
+}
+
+message ExecuteEventRequest {
+  // event is the pre-hydrated event to execute.
+  model.Event event = 1;
+
+  // event_state is the state of the event.
+  model.EventState event_state = 2;
+}
+
+message ExecuteEventResponse {
+}
+
+message CancelProcessingRequest {
+  // event_id is the ID of the event to cancel processing for.
+  string event_id = 1;
+}
+
+message CancelProcessingResponse {
+  // Empty response - success is indicated by nil error.
+  // If the event is not being processed, a NotFound error is returned.
+}
+
+// EventProcessor handles processing events for workflows.
+service EventProcessor {
+  // ProcessEvent is the durability-aware entry point. For durable workflows
+  // it persists the event to the WAL and returns; the durable dispatch path
+  // drives lambda invocation. For non-durable workflows it runs the lambda
+  // synchronously in-process.
+  //
+  // Callers: frontend.Trigger, state_engine.dispatchPreparedEvent.
+  rpc ProcessEvent(ProcessEventRequest) returns (ProcessEventResponse) {
+    option (google.api.http) = {
+      post: "/v1/event/process"
+      body: "*"
+    };
+  }
+
+  // ExecuteEvent unconditionally runs the lambda and advances state on a
+  // pre-hydrated event. It does not consult durability and does not
+  // re-publish to the WAL — the event is already past that boundary.
+  //
+  // Callers: the durable dispatcher, after delivery from the WAL.
+  rpc ExecuteEvent(ExecuteEventRequest) returns (ExecuteEventResponse) {
+    option (google.api.http) = {
+      post: "/v1/event/execute"
+      body: "*"
+    };
+  }
+
+  // CancelProcessing cancels processing of an event that is currently in progress.
+  // If the event is in the middle of a lambda call, the call will be cancelled.
+  // Returns success if the event was found and cancellation was requested.
+  rpc CancelProcessing(CancelProcessingRequest) returns (CancelProcessingResponse) {
+    option (google.api.http) = {
+      post: "/v1/event/cancel"
+      body: "*"
+    };
+  }
+}

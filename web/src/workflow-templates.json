@@ -1,0 +1,661 @@
+[
+  {
+    "id": "custom",
+    "name": "Custom",
+    "description": "Blank 2-step HTTP workflow",
+    "config": {
+      "name": "my_workflow",
+      "description": "A new workflow configuration",
+      "steps": [
+        {
+          "id": 1,
+          "name": "step_one",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://localhost:8000/step1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 2,
+          "name": "step_two",
+          "inputs": [
+            1
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://localhost:8000/step2"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "slack-ai-bot",
+    "name": "Slack AI Bot",
+    "description": "ChatGPT processes input, then replies via Slack",
+    "config": {
+      "name": "slack_ai_bot",
+      "description": "Slack AI bot workflow",
+      "steps": [
+        {
+          "id": 1,
+          "name": "chatgpt_process",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/chatgpt/lambda"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 2,
+          "name": "slack_reply",
+          "inputs": [
+            1
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/slack/lambda"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "telegram-ai-bot",
+    "name": "Telegram AI Bot",
+    "description": "ChatGPT processes input, then sends via Telegram",
+    "config": {
+      "name": "telegram_ai_bot",
+      "description": "Telegram AI bot workflow",
+      "steps": [
+        {
+          "id": 1,
+          "name": "chatgpt_process",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/chatgpt/lambda"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 2,
+          "name": "telegram_send",
+          "inputs": [
+            1
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/telegram/lambda"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "http-pipeline",
+    "name": "HTTP Pipeline",
+    "description": "3-step sequential HTTP processing chain",
+    "config": {
+      "name": "http_pipeline",
+      "description": "Sequential HTTP processing pipeline",
+      "steps": [
+        {
+          "id": 1,
+          "name": "fetch",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://localhost:8000/fetch"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 2,
+          "name": "transform",
+          "inputs": [
+            1
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://localhost:8000/transform"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 3,
+          "name": "store",
+          "inputs": [
+            2
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://localhost:8000/store"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ski-safety-incident",
+    "name": "Ski Resort Safety \u2014 Agentic Incident Response",
+    "description": "Each step is an LLM agent: triage \u2192 incident commander \u2192 per-audience scribes \u2192 notify ski patrol channel + family channel (Slack) \u2192 ack wait \u2192 escalation agent",
+    "config": {
+      "name": "ski_safety_incident_response",
+      "description": "Agentic incident triage + dispatch for ski resort safety. Visibly reasoning agents at every step.",
+      "steps": [
+        {
+          "id": 1,
+          "name": "triage_agent",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://chatgpt:9080/v1/chatgpt/lambda"
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "system_prompt": "entry.triage_system_prompt",
+            "prompt": "entry.incident_payload_json",
+            "model": "entry.model",
+            "temperature": "entry.temperature"
+          }
+        },
+        {
+          "id": 2,
+          "name": "commander_agent",
+          "inputs": [
+            0,
+            1
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://chatgpt:9080/v1/chatgpt/lambda"
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "system_prompt": "entry.commander_system_prompt",
+            "prompt": "triage_agent.result.content",
+            "model": "entry.model",
+            "temperature": "entry.temperature"
+          }
+        },
+        {
+          "id": 3,
+          "name": "patrol_scribe",
+          "inputs": [
+            0,
+            2
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://chatgpt:9080/v1/chatgpt/lambda"
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "system_prompt": "entry.patrol_scribe_system_prompt",
+            "prompt": "commander_agent.result.content",
+            "model": "entry.model",
+            "temperature": "entry.scribe_temperature"
+          }
+        },
+        {
+          "id": 4,
+          "name": "family_scribe",
+          "inputs": [
+            0,
+            2
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://chatgpt:9080/v1/chatgpt/lambda"
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "system_prompt": "entry.family_scribe_system_prompt",
+            "prompt": "commander_agent.result.content",
+            "model": "entry.model",
+            "temperature": "entry.scribe_temperature"
+          }
+        },
+        {
+          "id": 5,
+          "name": "notify_patrol",
+          "inputs": [
+            0,
+            3
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://slack:9080/v1/slack/lambda"
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "channel": "entry.patrol_channel",
+            "message": "patrol_scribe.result.content"
+          }
+        },
+        {
+          "id": 6,
+          "name": "notify_family",
+          "inputs": [
+            0,
+            4
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://slack:9080/v1/slack/lambda"
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "channel": "entry.family_channel",
+            "message": "family_scribe.result.content"
+          }
+        },
+        {
+          "id": 7,
+          "name": "ack_wait",
+          "inputs": [
+            5
+          ],
+          "processor": {
+            "delayed": {
+              "duration_ms": 10000
+            }
+          }
+        },
+        {
+          "id": 8,
+          "name": "escalation_agent",
+          "inputs": [
+            0,
+            7
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://chatgpt:9080/v1/chatgpt/lambda"
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "system_prompt": "entry.escalation_system_prompt",
+            "prompt": "entry.escalation_user_message",
+            "model": "entry.model",
+            "temperature": "entry.temperature"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "dropbox-to-instagram",
+    "name": "Dropbox \u2192 Instagram",
+    "description": "Post every image from a Dropbox folder to your Instagram feed",
+    "config": {
+      "name": "dropbox_to_instagram",
+      "description": "List images (with temp links) in a Dropbox folder, then post each to Instagram feed",
+      "steps": [
+        {
+          "id": 1,
+          "name": "list_dropbox_with_links",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://dropbox:9080/v1/dropbox/lambda"
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "operation": "entry.operation",
+            "path": "entry.folder_path",
+            "images_only": "entry.images_only"
+          }
+        },
+        {
+          "id": 2,
+          "name": "post_to_instagram",
+          "inputs": [
+            1
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://instagram-poster:9080/v1/instagram_poster/lambda"
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "files": "list_dropbox_with_links.result.files"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "agentic-routing",
+    "name": "Agentic Routing",
+    "description": "A cheap Claude model (Haiku) triages each request and picks a route; the chosen route runs on a stronger model (Opus). Demonstrates model tiering + agentic routing.",
+    "config": {
+      "name": "agentic_routing",
+      "description": "Cheap-triage then escalate: Haiku router -> Opus responder -> Slack reply",
+      "steps": [
+        {
+          "id": 1,
+          "name": "triage_router_haiku",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/claude/lambda"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 2,
+          "name": "respond_opus",
+          "inputs": [
+            1
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/claude/lambda"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 3,
+          "name": "reply_slack",
+          "inputs": [
+            2
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/slack/lambda"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result_step_ids": [
+        3
+      ]
+    }
+  },
+  {
+    "id": "ai-router-faq-sub",
+    "name": "AI Router — FAQ sub-workflow",
+    "description": "Sub-workflow dispatched by the AI Router when a message is a general question. Deploy this BEFORE the parent so its config id 'faq-answer-demo' exists. Answers with Claude Opus.",
+    "config": {
+      "id": "faq-answer-demo",
+      "name": "faq_answer_demo",
+      "description": "Answer a general question with Claude Opus.",
+      "steps": [
+        {
+          "id": 1,
+          "name": "answer",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/claude/lambda"
+                }
+              ]
+            },
+            "configuration_values": {
+              "default_model": "claude-opus-4-8",
+              "system_prompt": "You are a helpful support agent. Answer the user's question clearly and concisely."
+            }
+          },
+          "input_mappings": {
+            "prompt": "entry.result.input.prompt"
+          }
+        }
+      ],
+      "result_step_ids": [
+        1
+      ]
+    }
+  },
+  {
+    "id": "ai-router-escalate-sub",
+    "name": "AI Router — Escalation sub-workflow",
+    "description": "Sub-workflow dispatched by the AI Router when a message needs a human. Deploy this BEFORE the parent so its config id 'escalate-demo' exists. Drafts an internal escalation ticket with Claude Opus.",
+    "config": {
+      "id": "escalate-demo",
+      "name": "escalate_demo",
+      "description": "Draft an internal escalation ticket with Claude Opus.",
+      "steps": [
+        {
+          "id": 1,
+          "name": "draft_ticket",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/claude/lambda"
+                }
+              ]
+            },
+            "configuration_values": {
+              "default_model": "claude-opus-4-8",
+              "system_prompt": "Draft a concise internal escalation ticket. Summarize the issue, assess urgency (low/medium/high), and suggest an owner team."
+            }
+          },
+          "input_mappings": {
+            "prompt": "entry.result.input.prompt"
+          }
+        }
+      ],
+      "result_step_ids": [
+        1
+      ]
+    }
+  },
+  {
+    "id": "agentic-router",
+    "name": "Agentic Router (conditional steps)",
+    "description": "A cheap Claude model (Haiku) selects exactly one downstream step: FAQ sub-workflow, escalation sub-workflow, or a normal acknowledgement. Deploy the two sub-workflows (faq-answer-demo, escalate-demo) first.",
+    "config": {
+      "name": "agentic_router",
+      "description": "Haiku triage selects one workflow branch; branch target steps may run sub-workflows.",
+      "steps": [
+        {
+          "id": 1,
+          "name": "triage_router",
+          "inputs": [
+            0
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "http://ai-router:9080/v1/ai_router/lambda"
+                }
+              ]
+            },
+            "configuration_values": {
+              "provider": "anthropic",
+              "model": "claude-haiku-4-5",
+              "instruction": "You triage inbound customer support messages. Pick the single best route.",
+              "default_route": "continue",
+              "routes": [
+                {
+                  "name": "faq",
+                  "description": "A general question that can be answered directly (hours, pricing, how-to, product info)."
+                },
+                {
+                  "name": "escalate",
+                  "description": "An angry customer, a refund/billing dispute, an outage, or anything needing a human."
+                },
+                {
+                  "name": "continue",
+                  "description": "No specialized workflow is needed."
+                }
+              ]
+            }
+          },
+          "input_mappings": {
+            "prompt": "entry.message"
+          }
+        },
+        {
+          "id": 2,
+          "name": "answer_faq",
+          "dependencies": [
+            {
+              "step_id": 1,
+              "branches": ["faq"]
+            }
+          ],
+          "workflow_cfg_id": "faq-answer-demo"
+        },
+        {
+          "id": 3,
+          "name": "escalate_to_human",
+          "dependencies": [
+            {
+              "step_id": 1,
+              "branches": ["escalate"]
+            }
+          ],
+          "workflow_cfg_id": "escalate-demo"
+        },
+        {
+          "id": 4,
+          "name": "acknowledge",
+          "dependencies": [
+            {
+              "step_id": 1,
+              "branches": ["continue"]
+            }
+          ],
+          "processor": {
+            "http": {
+              "lambdas": [
+                {
+                  "url": "/v1/claude/lambda"
+                }
+              ]
+            },
+            "configuration_values": {
+              "default_model": "claude-opus-4-8",
+              "system_prompt": "Acknowledge the customer's message in one friendly sentence. If it was escalated, tell them a specialist will follow up."
+            }
+          },
+          "input_mappings": {
+            "prompt": "entry.message"
+          }
+        }
+      ],
+      "result_step_ids": [
+        2,
+        3,
+        4
+      ]
+    }
+  }
+]
