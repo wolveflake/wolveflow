@@ -25,7 +25,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 URL="${WOLVEFLOW_URL:-http://127.0.0.1:8080}"
 PORT="${PROCESSOR_PORT:-9098}"
 CUSTOMER="${CUSTOMER:-acme}"
-WEBHOOK_SECRET="local-demo-secret" # matches trigger.json
+WEBHOOK_SECRET="$(openssl rand -hex 32)"
 
 REAL=0
 if [[ "${1:-}" == "--real" ]]; then REAL=1; shift; fi
@@ -82,9 +82,8 @@ fi
 router="$HERE/processors/triage-router.json"
 if [[ $REAL == 1 ]]; then
   [[ -n "${ANTHROPIC_API_KEY:-}" ]] || { echo "--real needs ANTHROPIC_API_KEY in the environment." >&2; exit 1; }
-  secret="$(mktemp)"; chmod 600 "$secret"
-  python3 -c 'import json,os; print(json.dumps({"name": "triage-demo", "key": "anthropic_api_key", "value": os.environ["ANTHROPIC_API_KEY"]}))' > "$secret"
-  api POST /v1/secrets/upsert "$secret" >/dev/null; rm -f "$secret"
+  python3 -c 'import json,os; print(json.dumps({"name": "triage-demo", "key": "anthropic_api_key", "value": os.environ["ANTHROPIC_API_KEY"]}))' |
+    api POST /v1/secrets/upsert - >/dev/null
   router="$(mktemp)"
   python3 - "$HERE/processors/triage-router.json" > "$router" <<'EOF'
 import json, sys
@@ -102,10 +101,14 @@ for f in "$HERE"/processors/*.json; do
 done
 for s in billing-desk tech-desk support-triage; do api POST /v1/configs/workflow "$HERE/services/$s.json" >/dev/null; done
 
-# 3. The webhook. Its secret is replaced by a secret-store reference on save.
-trigger="$(api GET /v1/triggers | json "next((t['triggerId'] for t in d.get('triggers', []) if t.get('webhookConfig', {}).get('urlPath') == '/support'), '')")"
+# 3. Rotate the demo signing key and point the demo trigger at it.
+WEBHOOK_SECRET="$WEBHOOK_SECRET" python3 -c 'import json,os; print(json.dumps({"name": "triage-demo", "key": "webhook_key", "value": os.environ["WEBHOOK_SECRET"]}))' |
+  api POST /v1/secrets/upsert - >/dev/null
+trigger="$(api GET /v1/triggers | json "next((t['triggerId'] for t in d.get('triggers', []) if t.get('workflowCfgId') == 'support-triage' and t.get('name') == 'Support requests' and t.get('webhookConfig', {}).get('urlPath') == '/support'), '')")"
 if [[ -z "$trigger" ]]; then
   trigger="$(api POST /v1/triggers "$HERE/trigger.json" | json "d['trigger']['triggerId']")"
+else
+  api PUT "/v1/triggers/$trigger" "$HERE/trigger.json" >/dev/null
 fi
 api POST "/v1/triggers/$trigger/enable" <(echo '{}') >/dev/null
 hook="$URL/v1/hooks/local/support"
@@ -117,7 +120,7 @@ echo "router: $mode"
 #    follow the run: the route taken, the ticket, and the desk's reply.
 for message in "${MESSAGES[@]}"; do
   body="$(python3 -c 'import json,sys; print(json.dumps({"customer": sys.argv[1], "message": sys.argv[2]}))' "$CUSTOMER" "$message")"
-  sig="$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" -hex | sed 's/^.* //')"
+  sig="$(printf '%s' "$body" | WEBHOOK_SECRET="$WEBHOOK_SECRET" python3 -c 'import hashlib,hmac,os,sys; print(hmac.new(os.environ["WEBHOOK_SECRET"].encode(), sys.stdin.buffer.read(), hashlib.sha256).hexdigest())')"
   run="$(curl -sS -X POST "$hook" -H 'Content-Type: application/json' -H "X-Webhook-Signature: sha256=$sig" -d "$body" | json "d['workflow_id']")"
 
   echo
