@@ -4,7 +4,14 @@ All notable changes to Wolveflow are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
-- Remote HTTP and gRPC listeners require `--allow-unauthenticated-remote`. See the [container migration example](docs/local-runtime.md#migrating-a-container-command).
+## [0.2.0] - 2026-12-26
+
+### Changed
+
+- Remote HTTP and gRPC listeners require `--allow-unauthenticated-remote`. Update existing container commands to `wolveflow serve --host 0.0.0.0 --allow-unauthenticated-remote`. See the [container migration example](docs/local-runtime.md#migrating-a-container-command).
+
+### Security
+
 - The triage demo rotates its webhook signing key and streams provider credentials directly to the runtime.
 
 ## [0.1.0] - 2026-12-25
@@ -24,5 +31,6 @@ The first release of the local runtime.
 
 - The repository root is now the full `wolveflow` binary. The client commands from before this release (`add`, `chain`, `run`, `trace`, `ls`, `apply`, `login`, `whoami`, `logout`) are unchanged and run alongside `wolveflow serve`.
 
-[Unreleased]: https://github.com/wolveflake/wolveflow/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/wolveflake/wolveflow/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/wolveflake/wolveflow/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wolveflake/wolveflow/releases/tag/v0.1.0
