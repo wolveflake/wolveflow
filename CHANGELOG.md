@@ -4,6 +4,9 @@ All notable changes to Wolveflow are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+- Remote HTTP and gRPC listeners require `--allow-unauthenticated-remote`. See the [container migration example](docs/local-runtime.md#migrating-a-container-command).
+- The triage demo rotates its webhook signing key and streams provider credentials directly to the runtime.
+
 ## [0.1.0] - 2026-12-25
 
 The first release of the local runtime.

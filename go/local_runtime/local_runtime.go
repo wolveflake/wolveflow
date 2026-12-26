@@ -60,6 +60,7 @@ var (
 	httpPort = serveFlags.Int("http-port", 8080, "HTTP server port")
 	host     = serveFlags.String("host", "127.0.0.1", "HTTP and gRPC listen interface. Every client that can reach either listener has owner access.")
 
+	allowRemote       = serveFlags.Bool("allow-unauthenticated-remote", false, "Allow remote clients owner access to the HTTP and gRPC listeners")
 	allowLocalNetwork = serveFlags.Bool("allow-local-network", false, "Let processors and integrations call localhost and private-network addresses (e.g. an API you are developing on localhost:3000)")
 
 	// integrationURLs overrides connector lambda URLs (name=url), since the
@@ -92,6 +93,17 @@ func init() {
 	})
 }
 
+// listenAddress validates the shared HTTP and gRPC bind address before startup.
+func listenAddress(host string, allowRemote bool) (string, error) {
+	if strings.EqualFold(host, "localhost") {
+		return "127.0.0.1", nil
+	}
+	if !allowRemote && !net.ParseIP(host).IsLoopback() {
+		return "", fmt.Errorf("--host %q requires --allow-unauthenticated-remote because reachable clients have owner access", host)
+	}
+	return host, nil
+}
+
 // Serve runs the local runtime until it is interrupted and returns the
 // process exit code. args are the flags that follow `wolveflow serve`. It is a
 // process entrypoint: call it once, from main. extensions add services that
@@ -106,6 +118,12 @@ func Serve(args []string, extensions ...wolveflow_memory.Extension) int {
 	if serveFlags.NArg() > 0 {
 		fmt.Fprintf(serveFlags.Output(), "wolveflow serve: unexpected argument %q\n", serveFlags.Arg(0))
 		serveFlags.Usage()
+		return 2
+	}
+
+	listenHost, err := listenAddress(*host, *allowRemote)
+	if err != nil {
+		fmt.Fprintln(serveFlags.Output(), err)
 		return 2
 	}
 
@@ -146,7 +164,7 @@ func Serve(args []string, extensions ...wolveflow_memory.Extension) int {
 	// Single-user runtime: there is no authentication provider, so every
 	// request runs as the local owner. That is only safe on a trusted
 	// interface.
-	if ip := net.ParseIP(*host); ip == nil || !ip.IsLoopback() {
+	if !net.ParseIP(listenHost).IsLoopback() {
 		log.Warnw("Listening on a non-loopback interface: every caller that can reach this port gets owner access", "host", *host)
 	}
 	localOwner := auth.Identity{OrgID: localOrgID, UserID: localUserID, OrgRole: auth.RoleOwner}
@@ -155,7 +173,7 @@ func Serve(args []string, extensions ...wolveflow_memory.Extension) int {
 	srv, err := server.NewCompositeServer(ctx, server.Params{
 		GrpcPort: *grpcPort,
 		HttpPort: *httpPort,
-		Host:     *host,
+		Host:     listenHost,
 		Id:       "wolveflow-memory-service",
 		GrpcServerOptions: []grpc.ServerOption{
 			grpc.ChainUnaryInterceptor(auth.FixedIdentityUnaryInterceptor(localOwner)),

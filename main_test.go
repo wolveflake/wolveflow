@@ -21,4 +21,5 @@ func TestRunServeRejectsBadFlags(t *testing.T) {
 	assert.Equal(t, 2, run([]string{"serve", "--no-such-flag"}))
 	assert.Equal(t, 2, run([]string{"serve", "extra-argument"}))
 	assert.Equal(t, 0, run([]string{"serve", "--help"}))
+	assert.Equal(t, 2, run([]string{"serve", "--host", "0.0.0.0", "--allow-local-network"}))
 }
