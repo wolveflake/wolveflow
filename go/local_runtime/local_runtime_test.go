@@ -4,12 +4,28 @@
 package local_runtime
 
 import (
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
+
+func TestListenAddress(t *testing.T) {
+	for _, host := range []string{"127.0.0.1", "127.0.0.2", "::1", "localhost"} {
+		addr, err := listenAddress(host, false)
+		assert.NoError(t, err)
+		assert.True(t, net.ParseIP(addr).IsLoopback(), host)
+	}
+	for _, host := range []string{"", "::", "0.0.0.0", "192.0.2.1", "service.internal"} {
+		_, err := listenAddress(host, false)
+		assert.ErrorContains(t, err, "--allow-unauthenticated-remote")
+		addr, err := listenAddress(host, true)
+		assert.NoError(t, err)
+		assert.Equal(t, host, addr)
+	}
+}
 
 func TestLoopbackAddr(t *testing.T) {
 	tests := map[string]string{
