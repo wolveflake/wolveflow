@@ -72,7 +72,7 @@ WOLVEFLOW_URL=http://127.0.0.1:8080 go run . run support-triage customer=acme me
 
 </details>
 
-Press Ctrl+C in the first terminal to stop. **Local state is in memory** and disappears on exit. Choose a persistent runtime if your workflows need to survive restarts.
+Press Ctrl+C in the first terminal to stop. **Local state is in memory** and disappears on exit. The local runtime does not save workflows or run history across restarts.
 
 ## Build your own workflow
 
@@ -97,11 +97,14 @@ Try asking your agent to **list the available workflows and explain the steps in
 
 ## Install and contribute
 
+Install the latest release with Go 1.25 or later, or download a binary from [GitHub Releases](https://github.com/wolveflake/wolveflow/releases).
+
 ```sh
-go install .
+go install github.com/wolveflake/wolveflow@latest
 wolveflow help
-wolveflow demo
 ```
+
+`wolveflow demo` is not in v0.2.0 or earlier. To install it from a checkout, run `go install .` from the repository root.
 
 Go builds include the console and generated protobuf code. You can also build with `bazel build //:wolveflow`. See [Contributing](CONTRIBUTING.md), [compatibility](docs/compatibility.md), and the [changelog](CHANGELOG.md).
 

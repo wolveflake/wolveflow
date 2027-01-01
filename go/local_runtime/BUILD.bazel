@@ -28,5 +28,8 @@ go_test(
     name = "local_runtime_test",
     srcs = ["local_runtime_test.go"],
     embed = [":local_runtime"],
-    deps = ["@com_github_stretchr_testify//assert"],
+    deps = [
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
 )

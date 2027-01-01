@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"google.golang.org/grpc"
@@ -206,6 +207,11 @@ func serve(args []string, demo bool, extensions ...wolveflow_memory.Extension) i
 			grpc.ChainStreamInterceptor(auth.FixedIdentityStreamInterceptor(localOwner)),
 		},
 	})
+	if demo && errors.Is(err, syscall.EADDRINUSE) {
+		// The demo picks a free gRPC port, so this is the HTTP port.
+		fmt.Fprintf(os.Stderr, "wolveflow demo: port %d is in use; try wolveflow demo --http-port 0\n", *httpPort)
+		return 1
+	}
 	if err != nil {
 		log.Fatalf("Failed to create composite server: %v", err)
 	}
@@ -305,9 +311,13 @@ func serve(args []string, demo bool, extensions ...wolveflow_memory.Extension) i
 		done := make(chan error, 1)
 		go func() { done <- srv.Serve() }()
 		if err := triage.Start(ctx, "http://"+selfHTTP, safehttp.DemoHost, os.Stdout); err != nil {
+			interrupted := ctx.Err() != nil
 			stop()
 			<-done
 			srv.Stop()
+			if interrupted {
+				return 0
+			}
 			fmt.Fprintln(os.Stderr, "wolveflow demo:", err)
 			return 1
 		}

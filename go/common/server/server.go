@@ -288,6 +288,9 @@ func (s *Server) httpServe() error {
 	for done != true {
 		// serve requests.
 		if err := s.HTTPServer.Serve(s.httpListener); err != nil {
+			if s.ctx.Err() != nil {
+				break // shutting down: monitorStopSignal closed the listener
+			}
 			logger.S().Errorf("failed to serve HTTP server:  %v", err)
 			done = s.wait(time.Second)
 			continue
@@ -314,6 +317,9 @@ func (s *Server) grpcServe() error {
 	for done != true {
 		// serve requests.
 		if err := s.GRPCServer.Serve(s.grpcListener); err != nil {
+			if s.ctx.Err() != nil {
+				break // shutting down: monitorStopSignal closed the listener
+			}
 			logger.S().Errorf("failed to gRPC server:  %v", err)
 			done = s.wait(time.Second)
 			continue
