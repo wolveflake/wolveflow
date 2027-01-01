@@ -28,6 +28,27 @@ go run . demo
 
 </details>
 
+<details>
+<summary>Alternative: Run with Bazel</summary>
+
+From the repository root, run the same demo with Bazel.
+
+```sh
+bazel run //:wolveflow -- demo
+```
+
+For an empty runtime, choose one of these commands. Use the second only when workflows need to reach localhost or private network addresses.
+
+```sh
+bazel run //:wolveflow -- serve
+```
+
+```sh
+bazel run //:wolveflow -- serve --allow-local-network
+```
+
+</details>
+
 Follow either run link in the terminal or open the [local console](http://127.0.0.1:8080/app). Select **classify** to see which words determined the route. Compare the two runs to see which desk ran and which steps were skipped.
 
 The demo uses the [support triage definitions](examples/triage/services/support-triage.json), a keyword-based mock router, and sample data. It makes no model calls and issues no refunds.
