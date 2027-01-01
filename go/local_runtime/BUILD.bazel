@@ -6,6 +6,7 @@ go_library(
     importpath = "github.com/wolveflake/wolveflow/go/local_runtime",
     visibility = ["//visibility:public"],
     deps = [
+        "//examples/triage",
         "//go/common/auth",
         "//go/common/logger",
         "//go/common/safehttp",
@@ -27,5 +28,8 @@ go_test(
     name = "local_runtime_test",
     srcs = ["local_runtime_test.go"],
     embed = [":local_runtime"],
-    deps = ["@com_github_stretchr_testify//assert"],
+    deps = [
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
 )

@@ -4,6 +4,10 @@ All notable changes to Wolveflow are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Added
+
+- `wolveflow demo` runs two support requests with a mock router and prints links to their traces in the local console. The binary includes all sample processors and workflow definitions.
+
 ### Fixed
 
 - `wolveflow --version` reports the release version in binaries installed with `go install`, instead of `dev`.

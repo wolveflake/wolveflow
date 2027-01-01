@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280" role="img" aria-labelledby="title desc">
+  <title id="title">Two requests through support triage</title>
+  <desc id="desc">A mock router sends duplicate charges to billing and dashboard errors to technical support. Both desks look up data and draft a reply.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #f4f7ff; font-size: 19px }
+    .meta { font: 14px monospace; letter-spacing: 1px; fill: #b5c6dc }
+    .sub { font-size: 16px; fill: #b5c6dc }
+    .heading { font-weight: 650 }
+    .line { fill: none; stroke-width: 2.5 }
+    .pulse { stroke-dasharray: 5 25; stroke-linecap: round; stroke: white }
+    @media (prefers-reduced-motion: no-preference) {
+      .pulse { animation: flow 1.8s linear infinite }
+      .second { animation-delay: -.9s }
+    }
+    @keyframes flow { to { stroke-dashoffset: -60 } }
+  </style>
+  <rect width="960" height="280" rx="18" fill="#101a2d"/>
+  <text class="meta" x="30" y="36">SUPPORT TRIAGE</text>
+  <circle cx="783" cy="31" r="5" fill="#66e4ba"/>
+  <text class="meta" x="797" y="36">2 COMPLETED</text>
+  <g class="line">
+    <path stroke="#66e4ba" d="M324 102 H350 Q363 102 363 115 T376 128 H394 M566 128 H584 Q597 128 597 115 T610 102 H636"/>
+    <path stroke="#93b4ff" d="M324 208 H350 Q363 208 363 195 T376 182 H394 M566 182 H584 Q597 182 597 195 T610 208 H636"/>
+    <path class="pulse" d="M324 102 H350 Q363 102 363 115 T376 128 H394 M566 128 H584 Q597 128 597 115 T610 102 H636"/>
+    <path class="pulse second" d="M324 208 H350 Q363 208 363 195 T376 182 H394 M566 182 H584 Q597 182 597 195 T610 208 H636"/>
+  </g>
+  <g fill="#1b2b43" stroke="#354863">
+    <rect x="28" y="59" width="296" height="86" rx="12"/>
+    <rect x="28" y="165" width="296" height="86" rx="12"/>
+    <rect x="394" y="102" width="172" height="106" rx="18" stroke="#a594ff"/>
+  </g>
+  <text x="48" y="91" class="meta">REQUEST 01</text>
+  <text x="48" y="123">“I was charged twice.”</text>
+  <text x="48" y="197" class="meta">REQUEST 02</text>
+  <text x="48" y="229">“The dashboard won’t load.”</text>
+  <g text-anchor="middle">
+    <text x="480" y="149" class="heading">Mock router</text>
+    <text x="480" y="176" class="sub">Keyword match</text>
+  </g>
+  <rect x="636" y="59" width="296" height="86" rx="12" fill="#123536" stroke="#429f91"/>
+  <rect x="636" y="165" width="296" height="86" rx="12" fill="#1a2d51" stroke="#6182ca"/>
+  <text x="656" y="94" class="heading" style="fill:#66e4ba">✓ Billing desk</text>
+  <text x="656" y="121" class="sub">Check invoices → Draft reply</text>
+  <text x="656" y="200" class="heading" style="fill:#a6c5ff">✓ Technical desk</text>
+  <text x="656" y="227" class="sub">Check incidents → Draft reply</text>
+</svg>

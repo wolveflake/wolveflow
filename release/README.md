@@ -4,11 +4,19 @@ Wolveflow composes HTTP endpoints and AI into services, runs them, and shows eve
 
 | File | What it is |
 |---|---|
-| `wolveflow` | The only binary. `wolveflow serve` runs the runtime: HTTP API, web UI, MCP endpoint and workflow engine. The other commands are its client. |
+| `wolveflow` | The only binary. `wolveflow serve` runs the runtime: HTTP API, web UI, MCP endpoint and workflow engine. Use `wolveflow demo` to start with two sample runs. |
 | `examples/` | Two runnable examples. They need `curl`, `python3` and `openssl`. |
 | `docs/local-runtime.md` | What the runtime serves, its security model and its limits. |
 
-## Start
+## Run the demo
+
+```sh
+./wolveflow demo
+```
+
+Open the printed links to compare a billing request and a dashboard error. The demo uses a mock router and sample data. It needs no additional tools or credentials. Press Ctrl+C before starting a clean runtime.
+
+## Start a clean runtime
 
 ```sh
 ./wolveflow serve --allow-local-network

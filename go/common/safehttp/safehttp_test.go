@@ -163,3 +163,14 @@ func TestCheckRedirect_RejectsLocationScheme(t *testing.T) {
 	err := checkRedirect(&http.Request{URL: &url.URL{Scheme: "file", Host: "example.com"}}, nil)
 	assert.Error(t, err)
 }
+
+func TestDemoHostDoesNotEnablePrivateNetwork(t *testing.T) {
+	t.Setenv(EnvDisableSaveCheck, "")
+	EnableDemoHost()
+	t.Cleanup(func() { demoEnabled.Store(false) })
+	ctx := context.Background()
+	require.NoError(t, CheckURL(ctx, "http://triage.invalid/ticket"))
+	for _, raw := range []string{"http://127.0.0.1/ticket", "http://triage.invalid@192.168.1.1/ticket", "http://169.254.169.254/"} {
+		require.Error(t, CheckURL(ctx, raw))
+	}
+}

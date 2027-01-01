@@ -3,7 +3,7 @@
 
 // Package wolveflow_cli is the client half of the wolveflow command: register
 // an HTTP endpoint as a capability, chain capabilities into a service, run it
-// and read each step's output. `wolveflow serve`, the local runtime, is
+// and read each step's output. The local runtime (serve or demo) is
 // dispatched by the command's main package and is not handled here.
 //
 // It speaks the public /v1 HTTP API and nothing else, so it works the same
@@ -36,6 +36,8 @@ var Version = "dev"
 const usageText = `wolveflow: compose HTTP endpoints and AI into services, run them, read every step
 
 Usage:
+  wolveflow demo [--http-port PORT]
+        Run two sample support requests and inspect them in the local console.
   wolveflow serve [--allow-local-network] [flags]
         Run the local runtime: API, web UI and MCP endpoint at http://127.0.0.1:8080.
         "wolveflow serve --help" lists its flags.
@@ -92,7 +94,7 @@ type app struct {
 	pollEvery time.Duration
 }
 
-// Run runs one client command (every command but serve) and returns the
+// Run runs one client command (every command but serve and demo) and returns the
 // process exit code. Environment variables are read through getenv.
 func Run(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {
 	return run(ctx, args, getenv, stdout, stderr)

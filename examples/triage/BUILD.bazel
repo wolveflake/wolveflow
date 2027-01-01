@@ -1,3 +1,4 @@
+load("@rules_go//go:def.bzl", "go_library")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
 # Runs the triage demo (webhook, mock AI Router, desk sub-workflows) against
@@ -18,5 +19,31 @@ sh_test(
         "trigger.json",
         "//:wolveflow",
     ],
+    tags = ["requires-network"],
+)
+
+go_library(
+    name = "triage",
+    srcs = ["demo.go"],
+    embedsrcs = [
+        "processors/billing-account.json",
+        "processors/billing-reply.json",
+        "processors/open-ticket.json",
+        "processors/support-reply.json",
+        "processors/support-status.json",
+        "processors/triage-router.json",
+        "services/billing-desk.json",
+        "services/support-triage.json",
+        "services/tech-desk.json",
+    ],
+    importpath = "github.com/wolveflake/wolveflow/examples/triage",
+    visibility = ["//visibility:public"],
+)
+
+sh_test(
+    name = "demo_test",
+    srcs = ["demo_test.sh"],
+    args = ["$(rootpath //:wolveflow)"],
+    data = ["//:wolveflow"],
     tags = ["requires-network"],
 )
