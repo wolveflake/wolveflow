@@ -4,6 +4,10 @@ All notable changes to Wolveflow are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Fixed
+
+- `wolveflow --version` reports the release version in binaries installed with `go install`, instead of `dev`.
+
 ## [0.2.0] - 2026-12-26
 
 ### Changed
