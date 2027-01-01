@@ -7,13 +7,13 @@
 # Usage: release/smoke_test.sh dist/wolveflow_<version>_<os>_<arch>.tar.gz
 set -euo pipefail
 
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ARCHIVE="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 name="$(basename "$ARCHIVE" .tar.gz)"            # wolveflow_0.1.0_linux_amd64
 version="v$(cut -d_ -f2 <<<"$name")"
 WORK="$(mktemp -d)"
 RT=""
-DEMO=""
-trap 'kill $RT $DEMO 2>/dev/null; rm -rf "$WORK"' EXIT
+trap 'kill $RT 2>/dev/null; rm -rf "$WORK"' EXIT
 
 fail() { echo "FAIL: $*" >&2; [[ -f "$WORK/runtime.log" ]] && tail -20 "$WORK/runtime.log" >&2; exit 1; }
 
@@ -43,10 +43,8 @@ triage="$(WOLVEFLOW_URL="$URL" PROCESSOR_PORT="$(free_port)" examples/triage/run
 grep -qF 'billing_desk    -> ticket T-CA9B34' <<<"$triage" || fail "unexpected triage output: $triage"
 WOLVEFLOW_URL="$URL" ./wolveflow ls | grep -q support-triage || fail "wolveflow ls does not list the triage service"
 
-# The demo needs only the binary: no network flag, Python or API key.
-env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY ./wolveflow demo --http-port 0 >"$WORK/demo.log" 2>&1 &
-DEMO=$!
-for _ in $(seq 1 160); do grep -q 'Explore runs' "$WORK/demo.log" && break; kill -0 "$DEMO" 2>/dev/null || break; sleep 0.25; done
-[[ "$(grep -c 'Completed →' "$WORK/demo.log")" == 2 ]] || fail "the demo did not complete two runs: $(cat "$WORK/demo.log")"
+# Run the same demo checks as Bazel against the extracted release binary.
+env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY \
+  "$ROOT/examples/triage/demo_test.sh" "$PWD/wolveflow" || fail "packaged demo failed"
 
 echo "PASS $name"
