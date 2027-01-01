@@ -51,3 +51,9 @@ func TestBuildVersion(t *testing.T) {
 		})
 	}
 }
+
+func TestDemoFlags(t *testing.T) {
+	assert.Equal(t, 0, run([]string{"demo", "--help"}))
+	assert.Equal(t, 2, run([]string{"demo", "--allow-local-network"}))
+	assert.Equal(t, 2, run([]string{"demo", "unexpected"}))
+}

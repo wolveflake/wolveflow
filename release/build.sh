@@ -41,7 +41,7 @@ for platform in "${PLATFORMS[@]}"; do
   cp licenses/go.txt licenses/npm.txt "$dir/licenses/"
   for example in quickstart triage; do
     # The examples without their Bazel test wiring.
-    rsync -a --exclude BUILD.bazel --exclude '*_test.sh' "examples/$example" "$dir/examples/"
+    rsync -a --exclude BUILD.bazel --exclude demo.go --exclude '*_test.sh' "examples/$example" "$dir/examples/"
   done
   python3 -I "$ROOT/release/pack.py" "$dir" "$OUT/$name.tar.gz"
   echo "built $OUT/$name.tar.gz"

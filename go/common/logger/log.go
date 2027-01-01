@@ -17,6 +17,11 @@ const (
 	Simple ZapLoggerType = "sugar"
 )
 
+var level = zap.NewAtomicLevelAt(zapcore.InfoLevel)
+
+// WarningsOnly keeps the interactive demo readable while retaining diagnostics.
+func WarningsOnly() { level.SetLevel(zapcore.WarnLevel) }
+
 var (
 	simpleOnce           sync.Once
 	fastOnce             sync.Once
@@ -27,7 +32,7 @@ var (
 func getLogger(loggerType ZapLoggerType) interface{} {
 	config := zap.Config{
 		Encoding:         "json",
-		Level:            zap.NewAtomicLevelAt(zapcore.InfoLevel),
+		Level:            level,
 		OutputPaths:      []string{"stdout"},
 		ErrorOutputPaths: []string{"stderr"},
 		EncoderConfig: zapcore.EncoderConfig{

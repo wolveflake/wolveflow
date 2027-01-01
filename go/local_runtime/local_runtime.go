@@ -20,6 +20,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	"github.com/wolveflake/wolveflow/examples/triage"
 	"github.com/wolveflake/wolveflow/go/common/auth"
 	"github.com/wolveflake/wolveflow/go/common/logger"
 	"github.com/wolveflake/wolveflow/go/common/safehttp"
@@ -109,6 +110,28 @@ func listenAddress(host string, allowRemote bool) (string, error) {
 // process entrypoint: call it once, from main. extensions add services that
 // are not part of the open-source runtime; `wolveflow serve` passes none.
 func Serve(args []string, extensions ...wolveflow_memory.Extension) int {
+	return serve(args, false, extensions...)
+}
+
+// Demo runs a loopback-only instance with sample support tickets.
+func Demo(args []string) int {
+	flags := flag.NewFlagSet("wolveflow demo", flag.ContinueOnError)
+	port := flags.Int("http-port", 8080, "Local console port (0 selects a free port)")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+	if flags.NArg() != 0 {
+		flags.Usage()
+		return 2
+	}
+	logger.WarningsOnly()
+	return serve([]string{fmt.Sprintf("--http-port=%d", *port), "--grpc-port=0"}, true)
+}
+
+func serve(args []string, demo bool, extensions ...wolveflow_memory.Extension) int {
 	if err := serveFlags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -152,11 +175,14 @@ func Serve(args []string, extensions ...wolveflow_memory.Extension) int {
 	if err := integrations.SetLambdaTargets(lambdaTargets); err != nil {
 		log.Fatalf("Invalid --integration-url: %v", err)
 	}
-	// Lambda calls keep the SSRF-guarded client; only the in-process router
-	// host bypasses it, because no connection is made for it.
-	lambdaClient := wolveflow_memory.NewInProcessClient(safehttp.NewClient(30*time.Second), map[string]http.Handler{
-		aiRouterInProcessHost: airouter.NewLambdaHandler(nil),
-	})
+	// Lambda calls keep the SSRF-guarded client; the in-process router
+	// and demo hosts are dispatched without making a connection.
+	handlers := map[string]http.Handler{aiRouterInProcessHost: airouter.NewLambdaHandler(nil)}
+	if demo {
+		safehttp.EnableDemoHost()
+		handlers[safehttp.DemoHost] = http.HandlerFunc(triage.Desk)
+	}
+	lambdaClient := wolveflow_memory.NewInProcessClient(safehttp.NewClient(30*time.Second), handlers)
 	if lambdaTargets["ai_router"] == aiRouterInProcessURL {
 		log.Info("AI Router runs in this process. Processors with provider \"mock\" need no API key; for anthropic or openai, store the key as a secret or set ANTHROPIC_API_KEY / OPENAI_API_KEY")
 	}
@@ -274,7 +300,22 @@ func Serve(args []string, extensions ...wolveflow_memory.Extension) int {
 
 	log.Info("Ready to accept requests")
 
-	if err := srv.Serve(); err != nil {
+	if demo {
+		// The listeners are already bound. Serve must run while the demo calls the API.
+		done := make(chan error, 1)
+		go func() { done <- srv.Serve() }()
+		if err := triage.Start(ctx, "http://"+selfHTTP, safehttp.DemoHost, os.Stdout); err != nil {
+			stop()
+			<-done
+			srv.Stop()
+			fmt.Fprintln(os.Stderr, "wolveflow demo:", err)
+			return 1
+		}
+		err = <-done
+	} else {
+		err = srv.Serve()
+	}
+	if err != nil {
 		log.Fatalf("Failed to serve: %v", err)
 	}
 

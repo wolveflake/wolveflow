@@ -1,56 +1,90 @@
 # Wolveflow
 
-**Turn HTTP endpoints into a workflow you can watch run.** Chain two APIs, let an AI router choose the next step, and inspect the input and output at each stop. The open-source runtime fits in one binary and runs locally without a database or account. Run history lives in memory until the process exits.
+**Your APIs are already workflow steps.** Connect HTTP endpoints into branching workflows and inspect every step's inputs and outputs in a local web console. Run the same workflow from your terminal, over HTTP, or through an AI agent using MCP.
 
-[Run your first workflow](#run-your-first-workflow) · [Explore the runtime](docs/local-runtime.md) · [Wolveflake paid hosted service ↗](https://wolveflake.io)
+[![CI](https://github.com/wolveflake/wolveflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wolveflake/wolveflow/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-## Inside a run
+[**Run the demo**](#run-the-demo) · [Connect your own endpoint](examples/triage/README.md#replace-a-processor-with-your-own) · [Use MCP](#use-mcp) · [Runtime guide](docs/local-runtime.md)
 
-The included [support triage example](examples/triage/README.md) turns an incoming request into a routing decision. Open the run in the web console to see which desk received it and what each step returned.
+![Support triage workflow diagram. A duplicate charge goes to billing and a dashboard error goes to technical support. Both desks draft replies.](docs/triage.svg)
 
-```mermaid
-flowchart LR
-    A[Support webhook] --> B{AI Router}
-    B -->|Billing| C[Billing desk]
-    B -->|Technical| D[Technical desk]
-```
+## Run the demo
 
-## Run your first workflow
-
-Install with Go 1.25 or later, or download a binary from [GitHub Releases](https://github.com/wolveflake/wolveflow/releases).
+With **Go 1.25+**, run this from the repository root. No database, account, Python, or API key required.
 
 ```sh
-go install github.com/wolveflake/wolveflow@latest
-wolveflow serve --allow-local-network
+go run . demo
 ```
 
-Open [the local console](http://127.0.0.1:8080/). The examples need the network flag to call processors on your machine. For ordinary use, start with `wolveflow serve`.
-
-In a second terminal, run the quickstart with `curl`, `python3` and `openssl` installed. If you already have a checkout, run the last command from its root.
+<details>
+<summary>Need a checkout? Copy these commands</summary>
 
 ```sh
-git clone https://github.com/wolveflake/wolveflow.git
+git clone --depth 1 https://github.com/wolveflake/wolveflow.git
 cd wolveflow
-examples/quickstart/run.sh "hello wolveflow"
+go run . demo
 ```
 
-The first endpoint returns `HELLO WOLVEFLOW!` and the second counts **2 words and 16 characters**. The script runs the chain over HTTP and then through MCP. Use either run ID to follow the data in the console.
+</details>
 
-Try `examples/triage/run.sh` next. Its mock router works without an API key. With `ANTHROPIC_API_KEY` set, add `--real` to route with Claude.
+Follow either run link in the terminal or open the [local console](http://127.0.0.1:8080/app). Select **classify** to see which words determined the route. Compare the two runs to see which desk ran and which steps were skipped.
 
-## Work from your terminal or agent
+The demo uses the [support triage definitions](examples/triage/services/support-triage.json), a keyword-based mock router, and sample data. It makes no model calls and issues no refunds.
+
+**Try a third route.** Open [Run Service](http://127.0.0.1:8080/app/trigger), choose **From Saved → support-triage**, paste this into **Entrypoint Payload**, and click **Execute**.
+
+```json
+{"customer":"acme","message":"Can I talk to someone?"}
+```
+
+The ticket lands in `general_queue`. Change the message to `"My login is broken"` and watch it go to technical support.
+
+<details>
+<summary>Try the same request from your terminal</summary>
+
+In another terminal, from the same checkout, run this against the local demo.
 
 ```sh
-wolveflow ls
-wolveflow trace <run-id>
+WOLVEFLOW_URL=http://127.0.0.1:8080 go run . run support-triage customer=acme message="Can I talk to someone?"
+```
+
+</details>
+
+Press Ctrl+C in the first terminal to stop. **Local state is in memory** and disappears on exit. Choose a persistent runtime if your workflows need to survive restarts.
+
+## Build your own workflow
+
+| What you want to do | Where to start |
+| --- | --- |
+| Chain two HTTP endpoints and pass data between them | [Two-step quickstart](examples/quickstart/README.md) |
+| Use your own code to draft a reply | [Replace one endpoint](examples/triage/README.md#replace-a-processor-with-your-own) |
+| Receive signed webhooks and try Claude routing | [Support triage with a real model](examples/triage/README.md#mock-mode-and-a-real-model) |
+| Define and trace workflows from the CLI | [Terminal walkthrough](docs/local-runtime.md#try-it-from-the-terminal) |
+
+For a clean runtime, run `go run . serve`. The standalone example scripts use local HTTP servers and need `go run . serve --allow-local-network`. This flag lets workflows reach private network addresses. The built-in demo keeps that access disabled.
+
+## Use MCP
+
+While the demo is running, connect Claude Code to the same runtime.
+
+```sh
 claude mcp add --transport http wolveflow http://127.0.0.1:8080/mcp
 ```
 
-Use `wolveflow help` for CLI commands and `wolveflow serve --help` for runtime flags. The [runtime guide](docs/local-runtime.md) covers the API, network permissions and secret handling.
+Try asking your agent to **list the available workflows and explain the steps in support-triage**. You can inspect the same service in the [console](http://127.0.0.1:8080/app).
 
-## Run on Wolveflake
+## Install and contribute
 
-[Wolveflake](https://wolveflake.io) is the paid hosted service for teams. Use the same CLI with your hosted account, or use an organization API key for CI.
+```sh
+go install .
+wolveflow help
+wolveflow demo
+```
+
+Go builds include the console and generated protobuf code. You can also build with `bazel build //:wolveflow`. See [Contributing](CONTRIBUTING.md), [compatibility](docs/compatibility.md), and the [changelog](CHANGELOG.md).
+
+[Wolveflake](https://wolveflake.io) offers paid hosting for teams. Use the same CLI with your hosted account in a separate shell.
 
 ```sh
 export WOLVEFLOW_URL=https://wolveflake.io
@@ -58,17 +92,6 @@ wolveflow login
 wolveflow whoami
 ```
 
-## Build from source
-
-Both build systems work on the same sources.
-
-```sh
-go build -o wolveflow .          # Go toolchain only
-bazel build //:wolveflow         # Bazel
-```
-
-Generated protobuf code (`proto/**/*.pb.go`) and the built web console (`web/console/dist`) are committed, so neither build needs protoc or Node.js. To change them, see [CONTRIBUTING.md](CONTRIBUTING.md). To change the console, run `npm ci && npm run build` in `web/` and commit `web/console/dist` with your change.
-
 ## License
 
-Apache License 2.0; see [LICENSE](LICENSE). Third-party notices are in [NOTICE](NOTICE) and [`licenses/`](licenses/).
+[Apache License 2.0](LICENSE) · [Third-party notices](NOTICE) · [Dependency licenses](licenses/)

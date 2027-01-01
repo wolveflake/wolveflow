@@ -6,6 +6,7 @@ go_library(
     importpath = "github.com/wolveflake/wolveflow/go/local_runtime",
     visibility = ["//visibility:public"],
     deps = [
+        "//examples/triage",
         "//go/common/auth",
         "//go/common/logger",
         "//go/common/safehttp",

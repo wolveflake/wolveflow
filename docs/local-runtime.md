@@ -1,18 +1,27 @@
 # Local runtime
 
-`wolveflow serve` runs the whole workflow engine in one process, with all state in memory. It needs no database, message bus or sign-in. `wolveflow` is a single binary: `serve` runs the runtime, and every other command is a client of its API (see [Try it from the terminal](#try-it-from-the-terminal)).
+Wolveflow runs the engine, HTTP API, web console and MCP endpoint in one process. State lives in memory until you stop the process. No database, message bus or sign-in is needed.
+
+## Try support triage
+
+Run `wolveflow demo` (or `go run . demo` from a checkout). Open the printed links to inspect a billing request and a dashboard error. The demo loads the example definitions, runs them directly, and keeps the console available. Its HTTP handlers use fixture data inside the binary. The router matches keywords without a model call.
+
+To try another message in a second terminal:
 
 ```sh
-wolveflow serve                       # from a release archive (docs/releasing.md)
-
-# from a checkout:
-(cd web && npm ci && npm run build)   # the web UI is embedded at build time
-bazel run //:wolveflow -- serve
+wolveflow run support-triage customer=acme message="My login is broken"
 ```
 
-`wolveflow serve --help` lists its flags. `//go/wolveflow_memory/server` is the same runtime without the client commands, plus the Slack lambda at `/v1/slack/lambda` for the Slack demos. It is not part of the open-source edition and also builds the container image.
+The demo listens only on loopback, with a dynamically allocated gRPC port. If port 8080 is busy, use `wolveflow demo --http-port 0` and set `WOLVEFLOW_URL` for the CLI to the printed HTTP origin (without the path). Press Ctrl+C to stop.
 
-Without the web build the runtime still starts; the UI pages return a 503 that says to build the web UI. The runtime serves the local console (`web/console`), not the hosted app in `web/src/main.tsx`; `npm run build` builds both.
+## Start with an empty runtime
+
+```sh
+wolveflow serve
+# From a checkout, use go run . serve or bazel run //:wolveflow -- serve
+```
+
+Run `wolveflow serve --help` to list the flags. The console is embedded at build time. Rebuild it with `(cd web && npm ci && npm run build)` if you change the frontend.
 
 It serves on `127.0.0.1` by default:
 
@@ -37,8 +46,7 @@ The runtime serves the AI Router integration itself, with no separate server. A 
 The other `wolveflow` commands are a client for the same `/v1` API. They register an HTTP endpoint as a capability (a processor), chain capabilities into a service, run it and print each step's output.
 
 ```sh
-# from a checkout: bazel build //:wolveflow
-#                  alias wolveflow="$PWD/bazel-bin/go/cmd/wolveflow/wolveflow_/wolveflow"
+# From a checkout, install the CLI with go install .
 
 wolveflow serve --allow-local-network &   # processors on localhost need the flag
 python3 examples/quickstart/processor.py & # two endpoints: /shout and /count

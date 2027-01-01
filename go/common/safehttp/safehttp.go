@@ -34,6 +34,14 @@ import (
 // allowLocalNetwork is a process-wide switch for single-user local runtimes.
 var allowLocalNetwork atomic.Bool
 
+// DemoHost is a reserved, non-resolving name for the demo's embedded processors.
+const DemoHost = "triage.invalid"
+
+var demoEnabled atomic.Bool
+
+// EnableDemoHost allows saving URLs for the in-memory demo handler.
+func EnableDemoHost() { demoEnabled.Store(true) }
+
 // SetAllowLocalNetwork lets this process reach loopback, private (RFC 1918,
 // unique-local IPv6) and CGNAT addresses, at save time and at dial time.
 // Link-local addresses (including cloud metadata at 169.254.169.254),
@@ -282,6 +290,11 @@ func CheckURL(ctx context.Context, rawURL string) error {
 	}
 	if err := checkURL(u); err != nil {
 		return err
+	}
+	// This exact host is served by the demo's in-process transport.
+	// No DNS lookup is needed. Dial-time checks remain unchanged.
+	if demoEnabled.Load() && u.Scheme == "http" && u.Host == DemoHost && u.User == nil {
+		return nil
 	}
 	lookupCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
