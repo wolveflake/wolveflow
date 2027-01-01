@@ -11,14 +11,18 @@
 
 ## Run the demo
 
-With **Go 1.25+**, run this from the repository root. No database, account, Python, or API key required.
+With **Go 1.25+**, run this from any directory. No checkout, database, account, or API key required.
 
 ```sh
-go run . demo
+go run github.com/wolveflake/wolveflow@latest demo
 ```
 
+**No Go installed?** [Download a macOS or Linux binary](https://github.com/wolveflake/wolveflow/releases/latest), extract the archive and run `./wolveflow demo`.
+
 <details>
-<summary>Need a checkout? Copy these commands</summary>
+<summary>Run from source with Go</summary>
+
+From the repository root, run `go run . demo`. To start with a fresh checkout, use the commands below.
 
 ```sh
 git clone --depth 1 https://github.com/wolveflake/wolveflow.git
@@ -64,10 +68,10 @@ The ticket lands in `general_queue`. Change the message to `"My login is broken"
 <details>
 <summary>Try the same request from your terminal</summary>
 
-In another terminal, from the same checkout, run this against the local demo.
+In another terminal, send a request to the running demo.
 
 ```sh
-WOLVEFLOW_URL=http://127.0.0.1:8080 go run . run support-triage customer=acme message="Can I talk to someone?"
+WOLVEFLOW_URL=http://127.0.0.1:8080 go run github.com/wolveflake/wolveflow@latest run support-triage customer=acme message="Can I talk to someone?"
 ```
 
 </details>
@@ -83,7 +87,7 @@ Press Ctrl+C in the first terminal to stop. **Local state is in memory** and dis
 | Receive signed webhooks and try Claude routing | [Support triage with a real model](examples/triage/README.md#mock-mode-and-a-real-model) |
 | Define and trace workflows from the CLI | [Terminal walkthrough](docs/local-runtime.md#try-it-from-the-terminal) |
 
-For a clean runtime, run `go run . serve`. The standalone example scripts use local HTTP servers and need `go run . serve --allow-local-network`. This flag lets workflows reach private network addresses. The built-in demo keeps that access disabled.
+For a clean runtime, run `wolveflow serve` after [installing the CLI](#install-and-contribute). The standalone example scripts use local HTTP servers and need `wolveflow serve --allow-local-network`. This flag lets workflows reach private network addresses. The built-in demo keeps that access disabled.
 
 ## Use MCP
 
@@ -104,7 +108,7 @@ go install github.com/wolveflake/wolveflow@latest
 wolveflow help
 ```
 
-`wolveflow demo` is not in v0.2.0 or earlier. To install it from a checkout, run `go install .` from the repository root.
+For the demo, use v0.3.0 or later. Check your installed version with `wolveflow --version`.
 
 Go builds include the console and generated protobuf code. You can also build with `bazel build //:wolveflow`. See [Contributing](CONTRIBUTING.md), [compatibility](docs/compatibility.md), and the [changelog](CHANGELOG.md).
 
